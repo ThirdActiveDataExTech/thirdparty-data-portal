@@ -1,0 +1,21 @@
+{
+  "title": "전국 응급실 이용 통계",
+  "description": "시·도별 응급실 방문 환자 수, 대기 시간, 중증도 분류별 통계 데이터입니다. 공공보건 정책 수립 및 의료 자원 배분 분석에 활용할 수 있습니다.",
+  "source_type": "structured-data",
+  "landing_page": "https://portal.example.org/datasets/emergency-room-stats",
+  "access_url": "https://data.example.org/health/emergency-room-stats.csv",
+  "subjects": ["의료·보건"],
+  "language": "ko",
+  "spatial": "KR",
+  "temporal_start": "2021-01-01",
+  "temporal_end": "2025-12-31",
+  "temporal_resolution": "monthly",
+  "accrual_periodicity": "quarterly",
+  "keywords": ["응급실", "공공보건", "의료통계"],
+  "license": "CC-BY-4.0",
+  "rights": "공개 데이터, 출처 표시 시 자유 이용 가능",
+  "dataset_origin": "보건복지부 국립중앙의료원 응급의료정보센터",
+  "version": "1.2.0",
+  "file_format": "csv",
+  "record_count": "125000"
+}
