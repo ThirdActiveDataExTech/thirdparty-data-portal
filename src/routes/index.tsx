@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { AppLayout } from '@/layouts/AppLayout'
 import { MainPage } from '@/pages/home/MainPage'
 import { SearchPage } from '@/pages/search/SearchPage'
@@ -11,6 +11,7 @@ import { DatasetCreateNaverNewsPage } from '@/pages/datasets/DatasetCreateNaverN
 import { DatasetDetailPage } from '@/pages/datasets/DatasetDetailPage'
 import { DatasetEditPage } from '@/pages/datasets/DatasetEditPage'
 import { DatasetViewPage } from '@/pages/catalog/DatasetViewPage'
+import { DatasetStatusPage } from '@/pages/status/DatasetStatusPage'
 import { ComingSoonPage } from '@/pages/placeholder/ComingSoonPage'
 
 export const router = createBrowserRouter([
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
       { path: 'datasets/new/unstructured/naver-news', element: <DatasetCreateNaverNewsPage /> },
       { path: 'datasets/:id', element: <DatasetDetailPage /> },
       { path: 'datasets/:id/edit', element: <DatasetEditPage /> },
+      { path: 'status', element: <DatasetStatusPage /> },
+      { path: 'board', element: <Navigate to="/board/notices" replace /> },
+      { path: 'board/notices', element: <ComingSoonPage title="공지사항" /> },
+      { path: 'board/inquiries', element: <ComingSoonPage title="문의사항" /> },
       { path: 'mypage', element: <ComingSoonPage title="마이페이지" /> },
       { path: '*', element: <ComingSoonPage title="페이지를 찾을 수 없습니다" /> },
     ],

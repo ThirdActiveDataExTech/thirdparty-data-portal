@@ -37,22 +37,6 @@ export function SearchFilters({
       <h3 className="font-semibold text-sm">필터</h3>
 
       <div className="space-y-2">
-        <p className="text-xs font-medium text-muted-foreground">발행기관</p>
-        <select
-          className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
-          value={publisher}
-          onChange={(e) => onPublisherChange(e.target.value)}
-        >
-          <option value="">전체</option>
-          {publishers.map((p) => (
-            <option key={p} value={p}>
-              {p}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div className="space-y-2">
         <p className="text-xs font-medium text-muted-foreground">소스 유형</p>
         <select
           className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
@@ -79,6 +63,22 @@ export function SearchFilters({
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
               {c}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-muted-foreground">발행기관</p>
+        <select
+          className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
+          value={publisher}
+          onChange={(e) => onPublisherChange(e.target.value)}
+        >
+          <option value="">전체</option>
+          {publishers.map((p) => (
+            <option key={p} value={p}>
+              {p}
             </option>
           ))}
         </select>

@@ -11,6 +11,10 @@ const LABELS: Record<string, string> = {
   youtube: 'YouTube',
   'naver-news': '네이버 뉴스',
   edit: '수정',
+  status: '데이터셋 현황',
+  board: '게시판',
+  notices: '공지사항',
+  inquiries: '문의사항',
   mypage: '마이페이지',
 }
 

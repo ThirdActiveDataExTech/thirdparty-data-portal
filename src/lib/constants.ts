@@ -1,6 +1,26 @@
-export const NAV_ITEMS = [
+export type NavChild = {
+  label: string
+  path: string
+}
+
+export type NavItem = {
+  label: string
+  path: string
+  children?: readonly NavChild[]
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
   { label: '데이터셋 검색', path: '/search' },
   { label: '데이터셋 관리', path: '/datasets' },
+  { label: '데이터셋 현황', path: '/status' },
+  {
+    label: '게시판',
+    path: '/board',
+    children: [
+      { label: '공지사항', path: '/board/notices' },
+      { label: '문의사항', path: '/board/inquiries' },
+    ],
+  },
 ] as const
 
 export const CATEGORIES = [
