@@ -2,7 +2,6 @@ import { z } from 'zod'
 import { CATEGORIES } from '@/lib/constants'
 import type { DatasetFormValues } from '@/schemas/datasetForm'
 import { extractAdditionalMetadata } from '@/schemas/datasetMetadata'
-import type { DataType } from '@/types/dataset'
 
 /** 업로드 파일에서 읽을 수 있는 메타데이터 (서버 생성 필드 제외) */
 const uploadableMetadataSchema = z.object({
@@ -27,10 +26,11 @@ const uploadableMetadataSchema = z.object({
 
 type UploadableMetadata = z.infer<typeof uploadableMetadataSchema>
 
-const SOURCE_TYPE_TO_DATA_TYPE: Record<string, DataType> = {
+const SOURCE_TYPE_TO_DATA_TYPE: Record<string, DatasetFormValues['dataType']> = {
   'structured-data': 'structured',
+  structured: 'structured',
   news: 'news',
-  video: 'youtube',
+  video: 'video',
   blog: 'blog',
 }
 

@@ -6,6 +6,8 @@ import {
   updateDataset,
   deleteDataset,
   getPortalStats,
+  getDatasetItems,
+  getDatasetStatus,
   type ListDatasetsParams,
 } from '@/services/datasetService'
 import type { Dataset } from '@/types/dataset'
@@ -60,5 +62,21 @@ export function useDeleteDataset() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['datasets'] })
     },
+  })
+}
+
+export function useDatasetItems(id: string | undefined, limit = 20) {
+  return useQuery({
+    queryKey: ['dataset-items', id, limit],
+    queryFn: () => getDatasetItems(id as string, limit),
+    enabled: !!id,
+  })
+}
+
+export function useDatasetStatus(id: string | undefined) {
+  return useQuery({
+    queryKey: ['dataset-status', id],
+    queryFn: () => getDatasetStatus(id as string),
+    enabled: !!id,
   })
 }

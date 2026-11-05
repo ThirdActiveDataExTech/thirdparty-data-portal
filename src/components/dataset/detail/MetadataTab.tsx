@@ -1,0 +1,67 @@
+import { DATASET_METADATA_FIELDS } from '@/schemas/datasetMetadata'
+import type { DatasetMetadata } from '@/schemas/datasetMetadata'
+import type { Dataset } from '@/types/dataset'
+import { DATA_TYPE_LABEL } from '@/types/dataset'
+
+// 목업의 라벨 중 실제 의미와 다른 것을 바로잡는다.
+// `subjects`는 주제가 아니라 **수집 대상**(채널 ID·검색어·카테고리 코드)이다.
+const LABEL_FIX: Partial<Record<keyof DatasetMetadata, string>> = {
+  subjects: '수집 대상',
+  dataset_origin: '등록 주체',
+  publisher: '제공기관',
+}
+
+const ORIGIN_TEXT: Record<string, string> = { admin: '관리자', user: '사용자', external: '외부 포털 연합' }
+const VIS_TEXT: Record<string, string> = { PUBLIC: '전체 공개', ORG: '기관 내부', PRIVATE: '비공개' }
+
+export function MetadataTab({ dataset }: { dataset: Dataset }) {
+  return (
+    <div className="space-y-5">
+      <section className="rounded-md border p-5">
+        <h2 className="mb-3 font-semibold">표준 메타데이터 (21개)</h2>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm md:grid-cols-2">
+          {DATASET_METADATA_FIELDS.map(({ key, label, type }) => {
+            let value = dataset[key] as unknown
+            if (key === 'dataset_origin') value = ORIGIN_TEXT[String(value)] ?? value
+            return <Row key={key} label={LABEL_FIX[key] ?? label} type={type} value={value} />
+          })}
+        </div>
+      </section>
+
+      <section className="rounded-md border p-5">
+        <h2 className="mb-3 font-semibold">포털 정보</h2>
+        <div className="grid grid-cols-1 gap-x-6 gap-y-1 text-sm md:grid-cols-2">
+          <Row label="데이터 유형" value={DATA_TYPE_LABEL[dataset.dataType]} />
+          <Row label="원천 플랫폼" value={dataset.source} />
+          <Row label="공개 범위" value={VIS_TEXT[dataset.visibility] ?? dataset.visibility} />
+          <Row label="아이템 수" value={dataset.item_count?.toLocaleString()} />
+          <Row label="공통 분류" value={dataset.category.join(', ')} />
+          {Object.entries(dataset.customMetadata).map(([k, v]) => (
+            <Row key={k} label={k} value={v} />
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function Row({ label, value, type }: { label: string; value: unknown; type?: string }) {
+  let display: string
+  if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) display = '—'
+  else if (Array.isArray(value)) display = value.join(', ')
+  else if (type === 'timestamptz' && typeof value === 'string') display = value.slice(0, 16).replace('T', ' ')
+  else display = String(value)
+  const isUrl = /^https?:\/\//.test(display)
+  return (
+    <div className="flex gap-2 border-b border-dashed py-1.5 last:border-0">
+      <span className="w-28 shrink-0 text-muted-foreground">{label}</span>
+      {isUrl ? (
+        <a href={display} target="_blank" rel="noreferrer" className="break-all text-primary hover:underline">
+          {display}
+        </a>
+      ) : (
+        <span className={`break-all ${display === '—' ? 'text-muted-foreground' : ''}`}>{display}</span>
+      )}
+    </div>
+  )
+}

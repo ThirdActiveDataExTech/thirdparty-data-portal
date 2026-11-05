@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
-import { searchByCondition, searchByNaturalLanguage, groupSearchResults } from '@/services/searchService'
+import {
+  searchByCondition,
+  searchByNaturalLanguage,
+  searchItems,
+  groupSearchResults,
+  type ItemSource,
+} from '@/services/searchService'
 import type { SearchConditionParams } from '@/types/dataset'
 
 export function useConditionSearch(params: SearchConditionParams, enabled = true) {
@@ -17,5 +23,18 @@ export function useNaturalLanguageSearch(text: string, enabled = true) {
     queryFn: () => searchByNaturalLanguage(text),
     enabled: enabled && text.trim().length > 0,
   })
-  return { ...query, groups: query.data ? groupSearchResults(query.data) : [] }
+  return {
+    ...query,
+    groups: query.data ? groupSearchResults(query.data.results) : [],
+    tokens: query.data?.tokens ?? [],
+    rarest: query.data?.rarest ?? null,
+  }
+}
+
+export function useItemSearch(text: string, source: ItemSource, enabled = true) {
+  return useQuery({
+    queryKey: ['search', 'items', source, text],
+    queryFn: () => searchItems(text, source),
+    enabled: enabled && text.trim().length > 0,
+  })
 }

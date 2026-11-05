@@ -1,146 +1,254 @@
-import { useState, useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
-import { Search, Sparkles } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { Search, Sparkles, PlaySquare } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { SearchFilters } from '@/components/search/SearchFilters'
 import { ResultGroupAccordion } from '@/components/search/ResultGroupAccordion'
-import { useConditionSearch, useNaturalLanguageSearch } from '@/hooks/useSearch'
-import { DEMO_NL_QUERY } from '@/services/searchService'
+import { SearchEvidence } from '@/components/search/SearchEvidence'
+import { ItemResultCard } from '@/components/search/ItemResultCard'
+import { useConditionSearch, useItemSearch, useNaturalLanguageSearch } from '@/hooks/useSearch'
+import { useRecentlyViewed } from '@/hooks/useRecentlyViewed'
+import type { ItemSource } from '@/services/searchService'
+import { DATA_TYPE_LABEL, toDataType } from '@/types/dataset'
 
-const POPULAR_KEYWORDS = ['심혈관', '교통', '의료AI', '정책자금']
+type Mode = 'keyword' | 'natural' | 'content'
+
+// 실제 수집된 데이터에서 고른 예시다. 검색 기록을 남기지 않으므로 '인기 검색어'라고 부르지 않는다.
+const EXAMPLES: Record<Mode, string[]> = {
+  keyword: ['전기차', '반도체', '패션', '건강'],
+  natural: ['전기차 충전 인프라 수요를 알고 싶다', '반도체 업계 최근 동향', '패션 소비 트렌드'],
+  content: ['치질 수술 후 회복', 'HBM 반도체', '전기차 충전 요금'],
+}
+
+const ITEM_SOURCES: { value: ItemSource; label: string }[] = [
+  { value: 'video', label: '영상' },
+  { value: 'news', label: '뉴스' },
+  { value: 'blog', label: '블로그' },
+]
 
 export function SearchPage() {
-  const [searchParams] = useSearchParams()
-  const [mode, setMode] = useState<'keyword' | 'natural'>('keyword')
-  const [keywordInput, setKeywordInput] = useState('')
-  const [naturalInput, setNaturalInput] = useState(DEMO_NL_QUERY)
-  const [submittedKeyword, setSubmittedKeyword] = useState('')
-  const [submittedNatural, setSubmittedNatural] = useState('')
-  const [publisher, setPublisher] = useState('')
-  const [sourceType, setSourceType] = useState('')
-  const [subject, setSubject] = useState(searchParams.get('subject') ?? '')
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo] = useState('')
+  // 검색 조건은 URL에 둔다 — 새로고침·뒤로가기·링크 공유가 그대로 된다.
+  // (목업은 메인에서 검색어를 넣어도 /search로만 이동하고 검색어를 버렸다)
+  const [sp, setSp] = useSearchParams()
+  const mode = (sp.get('mode') as Mode) || 'keyword'
+  const submitted = sp.get('q') ?? ''
+  const itemSource = (sp.get('source') as ItemSource) || 'video'
+  const [input, setInput] = useState(submitted)
 
-  useEffect(() => {
-    const param = searchParams.get('subject')
-    if (param) setSubject(param)
-  }, [searchParams])
+  const filters = {
+    publisher: sp.get('publisher') ?? '',
+    sourceType: sp.get('type') ?? '',
+    category: sp.get('category') ?? '',
+    dateFrom: sp.get('from') ?? '',
+    dateTo: sp.get('to') ?? '',
+  }
 
-  const conditionQuery = useConditionSearch(
-    {
-      keyword: submittedKeyword || undefined,
-      subject: subject || undefined,
-      publisher: publisher || undefined,
-      sourceType: sourceType || undefined,
-      dateFrom: dateFrom || undefined,
-      dateTo: dateTo || undefined,
-    },
-    mode === 'keyword'
-  )
-  const naturalQuery = useNaturalLanguageSearch(submittedNatural, mode === 'natural')
-
-  const active = mode === 'keyword' ? conditionQuery : naturalQuery
-
-  function handleSearch() {
-    if (mode === 'keyword') {
-      setSubmittedKeyword(keywordInput)
-    } else {
-      setSubmittedNatural(naturalInput)
+  function patch(next: Record<string, string | undefined>) {
+    const p = new URLSearchParams(sp)
+    for (const [k, v] of Object.entries(next)) {
+      if (v) p.set(k, v)
+      else p.delete(k)
     }
+    setSp(p, { replace: false })
   }
 
-  function handleReset() {
-    setPublisher('')
-    setSourceType('')
-    setSubject('')
-    setDateFrom('')
-    setDateTo('')
-  }
+  const condition = useConditionSearch(
+    {
+      keyword: submitted || undefined,
+      category: filters.category || undefined,
+      publisher: filters.publisher || undefined,
+      sourceType: filters.sourceType || undefined,
+      dateFrom: filters.dateFrom || undefined,
+      dateTo: filters.dateTo || undefined,
+    },
+    mode === 'keyword',
+  )
+  const natural = useNaturalLanguageSearch(submitted, mode === 'natural')
+  const content = useItemSearch(submitted, itemSource, mode === 'content')
+
+  const run = (q = input) => patch({ q: q.trim() || undefined })
 
   return (
     <div className="container py-8 space-y-6">
-      {/* 검색 영역 */}
       <div className="rounded-xl border bg-card p-6 space-y-4">
-        <Tabs value={mode} onValueChange={(v) => setMode(v as 'keyword' | 'natural')}>
+        <Tabs value={mode} onValueChange={(v) => patch({ mode: v === 'keyword' ? undefined : v })}>
           <TabsList>
             <TabsTrigger value="keyword"># 키워드검색</TabsTrigger>
             <TabsTrigger value="natural">
               <Sparkles className="h-3.5 w-3.5 mr-1" />
               문장검색
             </TabsTrigger>
+            <TabsTrigger value="content">
+              <PlaySquare className="h-3.5 w-3.5 mr-1" />
+              콘텐츠검색
+            </TabsTrigger>
           </TabsList>
         </Tabs>
 
+        <p className="text-xs text-muted-foreground">
+          {mode === 'keyword' && '데이터셋의 제목·설명·키워드에서 찾습니다. 왼쪽 필터를 함께 쓸 수 있습니다.'}
+          {mode === 'natural' && '문장의 의미와 형태소 키워드를 함께 봅니다(하이브리드 검색). 결과는 관련도 순입니다.'}
+          {mode === 'content' && '데이터셋 안의 영상·기사·글 하나하나를 찾습니다. 영상은 AI 요약을 함께 보여 줍니다.'}
+        </p>
+
         <div className="flex gap-2">
+          {mode === 'content' && (
+            <select
+              className="rounded-md border bg-background px-2 text-sm"
+              value={itemSource}
+              onChange={(e) => patch({ source: e.target.value === 'video' ? undefined : e.target.value })}
+              aria-label="콘텐츠 종류"
+            >
+              {ITEM_SOURCES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          )}
           <Input
-            placeholder={
-              mode === 'keyword' ? '키워드를 입력하세요!' : '찾고 싶은 데이터를 문장으로 입력하세요'
-            }
-            value={mode === 'keyword' ? keywordInput : naturalInput}
-            onChange={(e) =>
-              mode === 'keyword' ? setKeywordInput(e.target.value) : setNaturalInput(e.target.value)
-            }
-            onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+            placeholder={mode === 'natural' ? '찾고 싶은 데이터를 문장으로 입력하세요' : '검색어를 입력하세요'}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && run()}
           />
-          <Button onClick={handleSearch}>
+          <Button onClick={() => run()}>
             <Search className="h-4 w-4 mr-1.5" />
             검색
           </Button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {POPULAR_KEYWORDS.map((k) => (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-xs text-muted-foreground mr-1">예시</span>
+          {EXAMPLES[mode].map((k) => (
             <Badge
               key={k}
               variant="outline"
               className="cursor-pointer hover:bg-secondary"
               onClick={() => {
-                setMode('keyword')
-                setKeywordInput(k)
-                setSubmittedKeyword(k)
+                setInput(k)
+                run(k)
               }}
             >
-              #{k}
+              {k}
             </Badge>
           ))}
         </div>
       </div>
 
-      {/* 본문: 필터 / 결과 그룹 / 최근 본 데이터셋 */}
-      <div className="grid grid-cols-1 md:grid-cols-[260px_1fr_220px] gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-[240px_1fr_220px] gap-6">
         <SearchFilters
-          publisher={publisher}
-          onPublisherChange={setPublisher}
-          sourceType={sourceType}
-          onSourceTypeChange={setSourceType}
-          subject={subject}
-          onSubjectChange={setSubject}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          onDateFromChange={setDateFrom}
-          onDateToChange={setDateTo}
-          onReset={handleReset}
+          disabled={mode !== 'keyword'}
+          publisher={filters.publisher}
+          onPublisherChange={(v) => patch({ publisher: v })}
+          sourceType={filters.sourceType}
+          onSourceTypeChange={(v) => patch({ type: v })}
+          category={filters.category}
+          onCategoryChange={(v) => patch({ category: v })}
+          dateFrom={filters.dateFrom}
+          dateTo={filters.dateTo}
+          onDateFromChange={(v) => patch({ from: v })}
+          onDateToChange={(v) => patch({ to: v })}
+          onReset={() => patch({ publisher: undefined, type: undefined, category: undefined, from: undefined, to: undefined })}
         />
 
-        <div>
-          {active.isLoading ? (
-            <div className="rounded-md border p-10 text-center text-sm text-muted-foreground">
-              검색 중입니다...
-            </div>
-          ) : (
-            <ResultGroupAccordion groups={active.groups} />
+        <div className="space-y-3 min-w-0">
+          {mode === 'keyword' && (
+            <Results loading={condition.isLoading} error={condition.error}>
+              <ResultGroupAccordion groups={condition.groups} />
+            </Results>
           )}
+
+          {mode === 'natural' &&
+            (!submitted ? (
+              <Empty>찾고 싶은 데이터를 문장으로 입력하세요.</Empty>
+            ) : (
+              <Results loading={natural.isLoading} error={natural.error}>
+                <SearchEvidence tokens={natural.tokens} rarest={natural.rarest} />
+                <ResultGroupAccordion groups={natural.groups} />
+              </Results>
+            ))}
+
+          {mode === 'content' &&
+            (!submitted ? (
+              <Empty>영상·기사·글에서 찾을 내용을 입력하세요.</Empty>
+            ) : (
+              <Results loading={content.isLoading} error={content.error}>
+                {content.data && (
+                  <>
+                    <SearchEvidence tokens={[]} rarest={content.data.rarest_token} />
+                    <p className="text-sm text-muted-foreground">
+                      {ITEM_SOURCES.find((s) => s.value === itemSource)?.label} {content.data.total}건
+                    </p>
+                    {content.data.items.length === 0 ? (
+                      <Empty>결과가 없습니다.</Empty>
+                    ) : (
+                      content.data.items.map((it, i) => <ItemResultCard key={it.id} item={it} rank={i + 1} />)
+                    )}
+                  </>
+                )}
+              </Results>
+            ))}
         </div>
 
-        <aside className="rounded-md border bg-card p-4 h-fit">
-          <h3 className="font-semibold text-sm mb-3">최근 본 데이터셋</h3>
-          <p className="text-xs text-muted-foreground">최근에 조회한 데이터셋이 없습니다.</p>
-        </aside>
+        <RecentlyViewed />
       </div>
     </div>
+  )
+}
+
+function Results({
+  loading,
+  error,
+  children,
+}: {
+  loading: boolean
+  error: unknown
+  children: React.ReactNode
+}) {
+  if (loading) return <Empty>검색 중입니다...</Empty>
+  if (error)
+    return (
+      <div className="rounded-md border border-destructive/40 bg-destructive/5 p-6 text-sm text-destructive">
+        검색하지 못했습니다: {(error as Error).message}
+      </div>
+    )
+  return <>{children}</>
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">{children}</div>
+}
+
+function RecentlyViewed() {
+  const { items, clear } = useRecentlyViewed()
+  return (
+    <aside className="rounded-md border bg-card p-4 h-fit">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="font-semibold text-sm">최근 본 데이터셋</h3>
+        {items.length > 0 && (
+          <button onClick={clear} className="text-[11px] text-muted-foreground hover:text-foreground">
+            지우기
+          </button>
+        )}
+      </div>
+      {items.length === 0 ? (
+        <p className="text-xs text-muted-foreground">최근에 조회한 데이터셋이 없습니다.</p>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((r) => (
+            <li key={r.dataset_id}>
+              <Link to={`/catalog/${encodeURIComponent(r.dataset_id)}`} className="block text-sm leading-snug hover:text-primary">
+                {r.title}
+              </Link>
+              <span className="text-[11px] text-muted-foreground">{DATA_TYPE_LABEL[toDataType(r.dataType)]}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
   )
 }

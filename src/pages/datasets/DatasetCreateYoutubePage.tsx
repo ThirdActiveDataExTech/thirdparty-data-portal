@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { useNotReady } from '@/components/common/NotReady'
 import { CollectionFormField } from '@/components/dataset/CollectionFormField'
 import { CollectionScheduleModal } from '@/components/dataset/CollectionScheduleModal'
 import { SecretInput } from '@/components/dataset/SecretInput'
@@ -16,7 +17,7 @@ import {
   type YoutubeCollectionValues,
 } from '@/schemas/collectionForm'
 
-/** Mock: YouTube Data API Key / 수집 대상 검증 (실제 API 연동 전) */
+/** 입력 형식만 확인한다 — API Key가 실제로 유효한지는 확인하지 않는다(백엔드 검증 API 미구현) */
 async function mockValidateYoutubeAccess(
   _apiKey: string,
   targets: string[],
@@ -31,9 +32,10 @@ async function mockValidateYoutubeAccess(
 
 export function DatasetCreateYoutubePage() {
   const navigate = useNavigate()
+  const notReady = useNotReady()
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [pendingValues, setPendingValues] = useState<YoutubeCollectionValues | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const isSubmitting = false
   const [isValidated, setIsValidated] = useState(false)
   const [isValidating, setIsValidating] = useState(false)
 
@@ -100,7 +102,7 @@ export function DatasetCreateYoutubePage() {
     }
 
     setIsValidated(true)
-    toast.success('수집 대상과 API Key 검증이 완료되었습니다')
+    toast.success('입력 형식을 확인했습니다 (API Key 실제 검증은 아직 미구현)')
   }
 
   function onSubmit(values: YoutubeCollectionValues) {
@@ -112,24 +114,13 @@ export function DatasetCreateYoutubePage() {
     setScheduleOpen(true)
   }
 
-  function onScheduleConfirm(schedule: CollectionScheduleValues) {
+  function onScheduleConfirm(_schedule: CollectionScheduleValues) {
     if (!pendingValues) return
-    setIsSubmitting(true)
-    const payload = {
-      source: 'youtube' as const,
-      targets: parseYoutubeTargets(pendingValues.targets),
-      title: pendingValues.title,
-      description: pendingValues.description,
-      apiKey: pendingValues.apiKey,
-      cron: schedule.cron,
-      startAt: schedule.startAt,
-      endAt: schedule.endAt,
-    }
-    console.info('[collection request]', payload)
-    toast.success('수집 요청이 접수되었습니다')
+    // ⚠️ 목업은 여기서 **API Key/Client Secret을 포함한 요청 전체를 console에 찍고**
+    // "수집 요청이 접수되었습니다"를 띄웠다. 실제로는 아무 데도 가지 않았다.
+    // 비밀값은 절대 로그로 남기지 않는다. 등록 API가 붙기 전까지는 미구현으로 알린다.
     setScheduleOpen(false)
-    setIsSubmitting(false)
-    navigate('/datasets')
+    notReady('manage.registerUnstructured')
   }
 
   return (

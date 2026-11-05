@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
+import { useNotReady } from '@/components/common/NotReady'
 import { CollectionFormField } from '@/components/dataset/CollectionFormField'
 import { CollectionScheduleModal } from '@/components/dataset/CollectionScheduleModal'
 import { SecretInput } from '@/components/dataset/SecretInput'
@@ -16,9 +16,10 @@ import {
 
 export function DatasetCreateNaverNewsPage() {
   const navigate = useNavigate()
+  const notReady = useNotReady()
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [pendingValues, setPendingValues] = useState<NaverNewsCollectionValues | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const isSubmitting = false
 
   const {
     register,
@@ -34,25 +35,13 @@ export function DatasetCreateNaverNewsPage() {
     setScheduleOpen(true)
   }
 
-  function onScheduleConfirm(schedule: CollectionScheduleValues) {
+  function onScheduleConfirm(_schedule: CollectionScheduleValues) {
     if (!pendingValues) return
-    setIsSubmitting(true)
-    const payload = {
-      source: 'naver-news' as const,
-      query: pendingValues.query,
-      title: pendingValues.title,
-      description: pendingValues.description,
-      clientId: pendingValues.clientId,
-      clientSecret: pendingValues.clientSecret,
-      cron: schedule.cron,
-      startAt: schedule.startAt,
-      endAt: schedule.endAt,
-    }
-    console.info('[collection request]', payload)
-    toast.success('수집 요청이 접수되었습니다')
+    // ⚠️ 목업은 여기서 **API Key/Client Secret을 포함한 요청 전체를 console에 찍고**
+    // "수집 요청이 접수되었습니다"를 띄웠다. 실제로는 아무 데도 가지 않았다.
+    // 비밀값은 절대 로그로 남기지 않는다. 등록 API가 붙기 전까지는 미구현으로 알린다.
     setScheduleOpen(false)
-    setIsSubmitting(false)
-    navigate('/datasets')
+    notReady('manage.registerUnstructured')
   }
 
   return (

@@ -39,7 +39,7 @@ export const datasetFormSchema = z.object({
   rights: z.string(),
   dataset_origin: z.string().min(1, '데이터 출처를 입력해주세요'),
   version: z.string().min(1, '버전을 입력해주세요'),
-  dataType: z.enum(['structured', 'news', 'youtube', 'blog']),
+  dataType: z.enum(['structured', 'video', 'news', 'blog']),
   isPublic: z.boolean(),
   additionalMetadata: z.array(additionalMetadataEntrySchema),
 })

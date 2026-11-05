@@ -1,100 +1,128 @@
 import type {
   DataType,
+  RarestToken,
   SearchConditionParams,
   SearchResult,
   SearchResultGroup,
 } from '@/types/dataset'
-import { DATA_TYPE_LABEL } from '@/types/dataset'
-import { mockStore, delay } from '@/services/mockStore'
-import { mockEmbedding, cosineSimilarity, toSimilarityScore } from '@/lib/embedding'
+import { DATA_TYPE_LABEL, DATA_TYPE_ORDER } from '@/types/dataset'
+import { apiGet } from '@/services/api'
+import { toDataset, type CatalogRow } from '@/services/adapters'
 
-/** 문장검색 데모: 고정 쿼리 → 단일 결과 매핑 */
-export const DEMO_NL_QUERY =
-  '심혈관질환 의심 환자에게 제공할 수 있는 의료 데이터중에 영상 컨텐츠로 된 데이터를 찾아줘'
-const DEMO_NL_DATASET_ID = 'ds-007'
-
-function isTimestampInRange(iso: string, from?: string, to?: string): boolean {
-  const ts = new Date(iso).getTime()
-  if (from && ts < new Date(from).getTime()) return false
-  if (to && ts > new Date(`${to}T23:59:59.999`).getTime()) return false
-  return true
+/** 키워드검색 = 카탈로그 조건 검색 (제목·설명·키워드 부분 일치 + 필터) */
+export async function searchByCondition(params: SearchConditionParams): Promise<SearchResult[]> {
+  const res = await apiGet<{ items: CatalogRow[] }>('/v1/console/datasets', {
+    q: params.keyword,
+    category: params.category,
+    source_type: params.sourceType,
+    publisher: params.publisher,
+    date_from: params.dateFrom,
+    date_to: params.dateTo,
+    sort: 'updated_at',
+    limit: 200,
+  })
+  return res.items.map(toDataset)
 }
 
-function matchesCreatedAtRange(createdAt: string, from?: string, to?: string): boolean {
-  if (!from && !to) return true
-  return isTimestampInRange(createdAt, from, to)
+interface HybridHit {
+  id: string
+  rrf: number | null
+  vec_rank: number | null
+  kw_rank: number | null
 }
 
-export async function searchByCondition(params: SearchConditionParams) {
-  let items = mockStore.getAll()
-
-  if (params.keyword) {
-    const kw = params.keyword.toLowerCase()
-    items = items.filter(
-      (d) =>
-        d.title.toLowerCase().includes(kw) || d.description.toLowerCase().includes(kw)
-    )
-  }
-  if (params.subject) {
-    items = items.filter((d) => d.subjects.includes(params.subject!))
-  }
-  if (params.sourceType) {
-    items = items.filter((d) => d.source_type === params.sourceType)
-  }
-  if (params.publisher) {
-    items = items.filter((d) => d.publisher === params.publisher)
-  }
-  if (params.dateFrom || params.dateTo) {
-    items = items.filter((d) => matchesCreatedAtRange(d.created_at, params.dateFrom, params.dateTo))
-  }
-  if (params.keywords && params.keywords.length > 0) {
-    items = items.filter((d) => params.keywords!.every((k) => d.keywords.includes(k)))
-  }
-
-  const results: SearchResult[] = items
-  return delay(results, 500)
+interface HybridResponse {
+  query: string
+  tokens: string[]
+  rarest_token: RarestToken | null
+  total: number
+  hits: HybridHit[]
 }
 
-export async function searchByNaturalLanguage(query: string) {
-  if (query.trim() === DEMO_NL_QUERY) {
-    const item = mockStore.getById(DEMO_NL_DATASET_ID)
-    if (item) {
-      return delay([{ ...item, similarityScore: 94 }], 600)
-    }
-  }
+export interface NaturalSearchResult {
+  results: SearchResult[]
+  tokens: string[]
+  rarest: RarestToken | null
+}
 
-  const queryVector = mockEmbedding(query)
-  const items = mockStore.getAll()
+/**
+ * 문장검색 = 하이브리드 검색(벡터 + 형태소 키워드, RRF 결합 — ADR-010).
+ *
+ * 목업은 특정 문장 하나에 정답을 하드코딩하고 나머지는 해시 가짜 임베딩이었다.
+ * 여기서는 실제 검색 결과의 순서를 그대로 쓰고, 카탈로그 정보로 채운다.
+ */
+export async function searchByNaturalLanguage(query: string): Promise<NaturalSearchResult> {
+  const res = await apiGet<HybridResponse>('/v1/search', {
+    q: query,
+    source: 'dataset',
+    limit: 50,
+    explain: true,
+  })
+  if (res.hits.length === 0) return { results: [], tokens: res.tokens, rarest: res.rarest_token }
 
-  const results: SearchResult[] = items
-    .map((d) => ({
-      ...d,
-      similarityScore: toSimilarityScore(cosineSimilarity(queryVector, d.embeddingVector)),
-    }))
-    .sort((a, b) => (b.similarityScore ?? 0) - (a.similarityScore ?? 0))
+  const ids = res.hits.map((h) => h.id)
+  const cat = await apiGet<{ items: CatalogRow[] }>('/v1/console/datasets', {
+    ids: ids.join(','),
+    limit: 200,
+  })
+  const byId = new Map(cat.items.map((r) => [r.dataset_id, r]))
+  const results: SearchResult[] = []
+  res.hits.forEach((h, i) => {
+    const row = byId.get(h.id)
+    if (!row) return
+    results.push({
+      ...toDataset(row),
+      rrf: h.rrf ?? undefined,
+      vecRank: h.vec_rank,
+      kwRank: h.kw_rank,
+      searchRank: i + 1,
+    })
+  })
+  return { results, tokens: res.tokens, rarest: res.rarest_token }
+}
 
-  return delay(results, 600)
+export type ItemSource = 'video' | 'news' | 'blog'
+
+export interface ItemHit {
+  id: number
+  title: string
+  byline: string | null
+  description: string | null
+  url: string | null
+  thumbnail_url: string | null
+  published_at: string | null
+  dataset_id: string | null
+  dataset_title: string | null
+  rrf: number | null
+  vec_rank: number | null
+  kw_rank: number | null
+  ai_summary: string | null
+  ai_keywords: string[]
+}
+
+export interface ItemSearchResult {
+  query: string
+  source: ItemSource
+  total: number
+  items: ItemHit[]
+  rarest_token: RarestToken | null
+}
+
+/** 콘텐츠 검색 — 영상·기사·글 단위 (C1 하이브리드 검색이 실제로 만든 것) */
+export function searchItems(query: string, source: ItemSource) {
+  return apiGet<ItemSearchResult>('/v1/console/search/items', { q: query, source, limit: 30 })
 }
 
 export function groupSearchResults(results: SearchResult[]): SearchResultGroup[] {
-  const order: DataType[] = ['structured', 'news', 'youtube', 'blog']
-
-  const groups: SearchResultGroup[] = order.map((dataType) => {
+  const groups: SearchResultGroup[] = DATA_TYPE_ORDER.map((dataType: DataType) => {
     const filtered = results.filter((r) => r.dataType === dataType)
-    return {
-      dataType,
-      label: DATA_TYPE_LABEL[dataType],
-      count: filtered.length,
-      results: filtered,
-    }
+    return { dataType, label: DATA_TYPE_LABEL[dataType], count: filtered.length, results: filtered }
   })
-
   const allGroup: SearchResultGroup = {
     dataType: 'all',
     label: '전체데이터',
     count: results.length,
     results,
   }
-
-  return [allGroup, ...groups.filter((g) => g.count > 0)]
+  return results.length ? [allGroup, ...groups.filter((g) => g.count > 0)] : []
 }

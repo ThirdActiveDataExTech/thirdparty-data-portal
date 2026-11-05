@@ -74,7 +74,8 @@ export function DatasetEditPage() {
           rights: dataset.rights,
           dataset_origin: dataset.dataset_origin,
           version: dataset.version,
-          dataType: dataset.dataType,
+          // 등록 폼이 고를 수 있는 유형(정형·영상·뉴스·블로그) 밖이면 정형으로 둔다
+          dataType: (['structured', 'video', 'news', 'blog'] as const).find((t) => t === dataset.dataType) ?? 'structured',
           isPublic: dataset.isPublic,
           additionalMetadata: recordToAdditionalMetadata(dataset.customMetadata),
         }}
