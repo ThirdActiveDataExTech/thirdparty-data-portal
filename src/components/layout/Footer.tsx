@@ -15,7 +15,7 @@ export function Footer() {
           </p>
         </div>
         <FooterCol title="데이터" links={[['데이터 검색', '/search'], ['데이터 합치기', '/bundle'], ['데이터셋 현황', '/status']]} />
-        <FooterCol title="운영" links={[['수집 현황', '/admin/collection'], ['관계 검토', '/admin/review'], ['검색 평가', '/admin/labeling']]} />
+        <FooterCol title="관리자" links={[['관리자 페이지', '/admin'], ['수집 오류', '/admin/errors'], ['데이터셋 관리', '/admin/datasets']]} />
         <FooterCol
           title="개발자"
           links={[['기능 지도', '/roadmap'], ['OpenAPI 문서', '/docs'], ['개발자 센터', '/developer']]}

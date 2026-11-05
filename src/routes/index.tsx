@@ -26,6 +26,7 @@ import { RoadmapPage } from '@/pages/roadmap/RoadmapPage'
 import { MyCatalogPage } from '@/pages/my/MyCatalogPage'
 import { PlannedPage } from '@/pages/support/PlannedPage'
 import { SitemapPage } from '@/pages/sitemap/SitemapPage'
+import { PolicyNoticePage } from '@/pages/policy/PolicyNoticePage'
 import { ComingSoonPage } from '@/pages/placeholder/ComingSoonPage'
 
 /** 예전 주소(`/datasets/...`)로 들어오면 관리자 페이지의 같은 화면으로 보낸다 — 북마크·공유 링크 보존 */
@@ -55,8 +56,8 @@ export const router = createBrowserRouter([
       { path: 'support/request', element: <PlannedPage title="데이터 요청" desc="필요한 데이터를 요청하고 처리 상태를 봅니다" features={['support.request']} /> },
       { path: 'support/share', element: <PlannedPage title="활용 사례" desc="포털 데이터를 활용한 사례" features={['share.board', 'exp.pilot']} /> },
       { path: 'support/inquiry', element: <PlannedPage title="1:1 문의" desc="문의를 남기고 답변을 받습니다" features={['web.inquiry']} /> },
-      { path: 'policy/terms', element: <PlannedPage title="이용약관" desc="포털 이용약관" features={['web.terms']} /> },
-      { path: 'policy/privacy', element: <PlannedPage title="개인정보처리방침" desc="개인정보 수집·이용·보관 방침" features={['web.privacy']} /> },
+      { path: 'policy/terms', element: <PolicyNoticePage kind="terms" /> },
+      { path: 'policy/privacy', element: <PolicyNoticePage kind="privacy" /> },
       { path: 'policy/data', element: <PlannedPage title="데이터 이용 정책" desc="원천별 이용 조건과 저작권 — 데이터셋마다 라이선스·이용 제한은 상세 화면에 표시됩니다" features={['web.dataPolicy']} /> },
       { path: 'developer', element: <PlannedPage title="개발자 센터" desc="OpenAPI 문서는 백엔드(/docs)에서 볼 수 있습니다" features={['web.apiKey', 'm8.datahub']} /> },
       { path: 'login', element: <PlannedPage title="로그인" desc="지금은 총괄 관리자 시점으로 모든 데이터를 봅니다" features={['common.auth', 'web.signup', 'k4.auth']} /> },
