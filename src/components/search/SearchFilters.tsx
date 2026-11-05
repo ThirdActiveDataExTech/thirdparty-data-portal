@@ -1,6 +1,10 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useState } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { useFacets } from '@/hooks/useCatalog'
+import { TAXONOMY } from '@/lib/constants'
+import type { FacetValue } from '@/services/catalogService'
 import { sourceTypeLabel } from '@/lib/searchFilterOptions'
 
 interface Props {
@@ -41,12 +45,8 @@ export function SearchFilters(p: Props) {
             label: `${sourceTypeLabel(f.value)} (${f.count})`,
           }))}
         />
-        <FilterSelect
-          label="분류"
-          value={p.category}
-          onChange={p.onCategoryChange}
-          options={(facets?.categories ?? []).map((f) => ({ value: f.value, label: `${f.value} (${f.count})` }))}
-        />
+        <CategoryTree value={p.category} onChange={p.onCategoryChange}
+          majors={facets?.categories ?? []} subs={facets?.subcategories ?? []} />
         <FilterSelect
           label="발행기관"
           value={p.publisher}
@@ -98,6 +98,45 @@ function FilterSelect({
           </option>
         ))}
       </select>
+    </div>
+  )
+}
+
+/** 공통 분류 트리 — 대분류를 펼치면 중분류. 건수 0인 중분류는 숨긴다(76개를 다 펼치면 못 쓴다) */
+function CategoryTree({ value, onChange, majors, subs }: { value: string; onChange: (v: string) => void; majors: FacetValue[]; subs: FacetValue[] }) {
+  const major = value.split(' > ')[0]
+  const [open, setOpen] = useState<string | null>(major || null)
+  const mCount = new Map(majors.map((m) => [m.value, m.count]))
+  const sCount = new Map(subs.map((s) => [s.value, s.count]))
+  return (
+    <div className="space-y-1">
+      <p className="text-xs font-medium text-muted-foreground">분류</p>
+      <button type="button" onClick={() => onChange('')} className={`block w-full rounded px-1.5 py-1 text-left text-sm ${!value ? 'font-semibold text-primary' : 'hover:bg-secondary'}`}>
+        전체
+      </button>
+      {Object.keys(TAXONOMY).map((m) => {
+        const n = mCount.get(m) ?? 0
+        const children = TAXONOMY[m].map((x) => `${m} > ${x}`).filter((c) => (sCount.get(c) ?? 0) > 0)
+        return (
+          <div key={m}>
+            <div className="flex items-center">
+              <button type="button" onClick={() => setOpen(open === m ? null : m)} className="p-0.5 text-muted-foreground" aria-label={`${m} 펼치기`}>
+                <ChevronRight className={`h-3.5 w-3.5 transition-transform ${open === m ? 'rotate-90' : ''}`} />
+              </button>
+              <button type="button" onClick={() => onChange(m)} disabled={!n}
+                className={`flex-1 rounded px-1 py-1 text-left text-sm disabled:opacity-40 ${value === m ? 'font-semibold text-primary' : 'hover:bg-secondary'}`}>
+                {m} <span className="text-xs text-muted-foreground">({n})</span>
+              </button>
+            </div>
+            {open === m && children.map((c) => (
+              <button key={c} type="button" onClick={() => onChange(c)}
+                className={`ml-5 block w-[calc(100%-1.25rem)] rounded px-1.5 py-0.5 text-left text-xs ${value === c ? 'font-semibold text-primary' : 'text-foreground/80 hover:bg-secondary'}`}>
+                {c.split(' > ')[1]} <span className="text-muted-foreground">({sCount.get(c)})</span>
+              </button>
+            ))}
+          </div>
+        )
+      })}
     </div>
   )
 }

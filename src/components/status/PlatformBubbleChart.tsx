@@ -1,4 +1,4 @@
-import type { PlatformStatusItem } from '@/data/seedStatus'
+export type PlatformStatusItem = { id: string; name: string; count: number }
 
 type PlatformBubbleChartProps = {
   data: PlatformStatusItem[]

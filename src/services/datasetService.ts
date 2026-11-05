@@ -1,5 +1,5 @@
 import type { Dataset, PortalStats } from '@/types/dataset'
-import { ApiError, apiGet, enc } from '@/services/api'
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost, enc } from '@/services/api'
 import { toDataset, type CatalogRow } from '@/services/adapters'
 
 export interface ListDatasetsParams {
@@ -60,24 +60,102 @@ export async function getPortalStats(): Promise<PortalStats> {
   }
 }
 
-// ── 쓰기 ─────────────────────────────────────────────────────────────────
-// 등록·수정·삭제는 다음 단계에서 백엔드 API를 붙인다. 그 전까지는 **조용히 성공한
-// 척하지 않고** 실패를 돌려준다 — 목업은 메모리에만 써서 새로고침하면 사라졌다.
-function notYet(what: string): never {
-  throw new ApiError(501, `${what}는 아직 백엔드에 연결되지 않았습니다`)
+// ── 쓰기 (src/api/manage.py) ──────────────────────────────────────────────
+
+export type RegisterSourceType = 'video' | 'news' | 'blog' | 'shopping_insight' | 'persona_insight'
+
+export interface RegisterInput {
+  source_type: RegisterSourceType
+  title: string
+  description: string
+  keywords?: string[]
+  /** video: 채널 URL·@핸들·영상 URL */
+  targets?: string[]
+  /** news·blog: 검색어 */
+  queries?: string[]
+  /** shopping·persona: 'ID:이름' */
+  categories?: string[]
+  /** P{n}D */
+  periodicity?: string
+  visibility?: 'PUBLIC' | 'ORG' | 'PRIVATE'
+  temporal_start?: string
+  credentials?: Record<string, string>
+  allow_duplicate?: boolean
 }
 
-export async function createDataset(_data: Partial<Dataset>): Promise<Dataset> {
-  return notYet('데이터셋 등록')
+export interface CheckResult {
+  ok: boolean
+  source_type: string
+  subjects: unknown
+  resolved?: { input: string; kind: string; value: string; title?: string }[]
+  problems: { input: string; reason: string }[]
+  duplicates: { dataset_id: string; title: string }[]
 }
 
-export async function updateDataset(_datasetId: string, _patch: Partial<Dataset>): Promise<Dataset> {
-  return notYet('데이터셋 수정')
+/** 등록 전 확인 — 대상 해석·중복 경고. 아무것도 쓰지 않는다 */
+export function checkRegistration(input: RegisterInput) {
+  return apiPost<CheckResult>('/v1/console/datasets/check', input)
 }
 
-export async function deleteDataset(_datasetId: string): Promise<boolean> {
-  return notYet('데이터셋 삭제')
+export function registerDataset(input: RegisterInput) {
+  return apiPost<{ dataset_id: string; status: string; credentials_stored: string[]; note: string }>(
+    '/v1/console/datasets',
+    input,
+  )
 }
+
+export interface DatasetPatch {
+  title?: string
+  description?: string
+  keywords?: string[]
+  accrual_periodicity?: string
+  visibility?: string
+  category?: string[]
+}
+
+export function updateDataset(datasetId: string, patch: DatasetPatch) {
+  return apiPatch<{ dataset_id: string; updated: string[] }>(`/v1/console/datasets/${enc(datasetId)}`, patch)
+}
+
+/** 되돌릴 수 없다 — confirm에 같은 id를 다시 보낸다 */
+export function deleteDataset(datasetId: string) {
+  return apiDelete<{ deleted: boolean; storage: Record<string, unknown> }>(
+    `/v1/console/datasets/${enc(datasetId)}`,
+    { confirm: datasetId },
+  )
+}
+
+export interface RunState {
+  known: boolean
+  running: boolean
+  returncode?: number | null
+  started_at?: string
+  log_tail?: string
+}
+
+export function runCollection(datasetId: string) {
+  return apiPost<{ started: boolean; pid: number }>(`/v1/console/datasets/${enc(datasetId)}/run`, {})
+}
+
+export function getRunState(datasetId: string) {
+  return apiGet<RunState>(`/v1/console/datasets/${enc(datasetId)}/run`)
+}
+
+export interface Trend {
+  kind: 'discovery' | 'periodic' | 'none'
+  metric?: string
+  new_items?: { date: string; value: number }[]
+  observations?: { date: string; observations: number; value: number }[]
+  series?: { date: string; value: number; rows: number }[]
+  reason?: string
+}
+
+export function getTrend(datasetId: string) {
+  return apiGet<Trend>(`/v1/console/datasets/${enc(datasetId)}/trend`)
+}
+
+/** 신뢰 패키지 주소. 서명키가 서버에 없으면 503과 사유가 온다 */
+export const packageUrl = (datasetId: string) => `/v1/console/datasets/${enc(datasetId)}/package`
 
 // ── 상세 부속 ─────────────────────────────────────────────────────────────
 

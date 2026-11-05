@@ -51,8 +51,16 @@ export function apiPost<T>(path: string, body: unknown): Promise<T> {
   })
 }
 
-export function apiDelete<T>(path: string): Promise<T> {
-  return request<T>(path, { method: 'DELETE' })
+export function apiPatch<T>(path: string, body: unknown): Promise<T> {
+  return request<T>(path, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+export function apiDelete<T>(path: string, params?: Params): Promise<T> {
+  return request<T>(path + toQuery(params), { method: 'DELETE' })
 }
 
 /** URN에 콜론·슬래시가 섞여 있어도 경로 한 칸으로 안전하게 넣는다. */

@@ -1,5 +1,9 @@
 import type { Dataset } from '@/types/dataset'
-import { PlannedButton, PlannedSection } from '@/components/common/NotReady'
+import { useState } from 'react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { PlannedSection } from '@/components/common/NotReady'
+import { useUpdateDataset } from '@/hooks/useDatasets'
 
 interface Kw { term: string; tfidf?: number; tf?: number; df?: number }
 interface Cat { rank: number; score: number; category: string }
@@ -15,6 +19,15 @@ export function FeaturesTab({ dataset }: { dataset: Dataset }) {
   const cr = f.content_rate as { ratio?: number; with_content?: number; total?: number } | undefined
   const cp = f.collected_period as { start?: string; end?: string; observed_days?: number } | undefined
   const maxW = Math.max(1, ...kws.map((k) => k.tfidf ?? 0))
+  const update = useUpdateDataset()
+  const [picked, setPicked] = useState<string[]>(dataset.category)
+  const togglePick = (c: string) =>
+    setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : p.length >= 3 ? p : [...p, c]))
+  const confirm = () =>
+    update.mutate(
+      { id: dataset.dataset_id, patch: { category: picked } },
+      { onSuccess: () => toast.success(`분류를 확정했습니다: ${picked.join(', ')}`), onError: (e) => toast.error((e as Error).message) },
+    )
 
   if (!dataset.features || Object.keys(f).length === 0) {
     return (
@@ -72,20 +85,27 @@ export function FeaturesTab({ dataset }: { dataset: Dataset }) {
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="font-semibold">공통 분류 추천</h2>
-              <p className="text-xs text-muted-foreground">자동으로 부여하지 않는다(ADR-020) — 사람이 고른다</p>
+              <p className="text-xs text-muted-foreground">
+                자동으로 부여하지 않습니다(ADR-020). 골라서 확정하세요 — 최대 3개, 먼저 고른 것이 대표 분류입니다
+              </p>
             </div>
-            <PlannedButton feature="admin.categoryConfirm">분류 확정</PlannedButton>
+            <Button size="sm" onClick={confirm} disabled={!picked.length || update.isPending ||
+              JSON.stringify(picked) === JSON.stringify(dataset.category)}>
+              분류 확정 ({picked.length})
+            </Button>
           </div>
           <div className="space-y-1.5">
             {cats.map((c) => (
-              <div key={c.category} className="flex items-center gap-3 text-sm">
+              <label key={c.category} className="flex cursor-pointer items-center gap-3 text-sm">
+                <input type="checkbox" checked={picked.includes(c.category)} onChange={() => togglePick(c.category)} />
                 <span className="w-5 text-muted-foreground">{c.rank}</span>
                 <span className="w-40">{c.category}</span>
                 <div className="h-2 flex-1 rounded bg-secondary">
                   <div className="h-2 rounded bg-primary/70" style={{ width: `${c.score * 100}%` }} />
                 </div>
                 <span className="w-12 text-right text-xs text-muted-foreground">{c.score.toFixed(3)}</span>
-              </div>
+                {picked[0] === c.category && <span className="text-[10px] text-primary">대표</span>}
+              </label>
             ))}
           </div>
         </section>

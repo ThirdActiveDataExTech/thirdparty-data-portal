@@ -1,4 +1,4 @@
-import type { CategoryStatusItem } from '@/data/seedStatus'
+export type CategoryStatusItem = { category: string; count: number; color: string }
 
 type CategoryBarChartProps = {
   data: CategoryStatusItem[]
@@ -85,7 +85,7 @@ export function CategoryBarChart({ data }: CategoryBarChartProps) {
                 className="fill-foreground"
                 fontSize={10}
               >
-                {item.category.split('·').map((part, idx, arr) => (
+                {item.category.split('·').map((part: string, idx: number, arr: string[]) => (
                   <tspan
                     key={part}
                     x={x + barWidth / 2}

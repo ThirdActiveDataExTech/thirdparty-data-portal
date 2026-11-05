@@ -10,7 +10,16 @@ export type NavItem = {
 }
 
 export const NAV_ITEMS: readonly NavItem[] = [
-  { label: '데이터셋 검색', path: '/search' },
+  {
+    label: '데이터 검색',
+    path: '/search',
+    children: [
+      { label: '통합 검색', path: '/search' },
+      { label: '카테고리 트리맵', path: '/search/category' },
+      { label: '카탈로그 동의어', path: '/search/synonym' },
+      { label: '카탈로그 표준', path: '/search/standard' },
+    ],
+  },
   { label: '데이터 합치기', path: '/bundle' },
   { label: '데이터셋 관리', path: '/datasets' },
   { label: '데이터셋 현황', path: '/status' },
@@ -27,13 +36,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ],
   },
   {
-    label: '게시판',
-    path: '/board',
+    label: '고객 지원',
+    path: '/support',
     children: [
-      { label: '공지사항', path: '/board/notices' },
-      { label: '문의사항', path: '/board/inquiries' },
+      { label: '공지사항', path: '/support/notice' },
+      { label: 'FAQ', path: '/support/help' },
+      { label: '데이터 요청', path: '/support/request' },
+      { label: '활용 사례', path: '/support/share' },
     ],
   },
+  { label: 'My Catalog', path: '/mypage' },
 ] as const
 
 /**

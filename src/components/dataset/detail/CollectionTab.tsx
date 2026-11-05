@@ -1,12 +1,17 @@
+import { Link } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
-import { useDatasetStatus } from '@/hooks/useDatasets'
+import { Button } from '@/components/ui/button'
+import { useDatasetStatus, useTrend } from '@/hooks/useDatasets'
+import { RunButton } from '@/components/dataset/DatasetActions'
+import { TrendChart } from '@/components/dataset/TrendChart'
 import type { Dataset } from '@/types/dataset'
-import { PlannedButton, PlannedSection } from '@/components/common/NotReady'
+import { PlannedSection } from '@/components/common/NotReady'
 
 const t = (v?: string | null) => (v ? v.slice(0, 16).replace('T', ' ') : '—')
 
 export function CollectionTab({ dataset }: { dataset: Dataset }) {
   const { data, isLoading } = useDatasetStatus(dataset.dataset_id)
+  const { data: trend } = useTrend(dataset.dataset_id)
   if (isLoading) return <p className="py-10 text-center text-sm text-muted-foreground">불러오는 중...</p>
   const reg = data?.registry
 
@@ -16,8 +21,10 @@ export function CollectionTab({ dataset }: { dataset: Dataset }) {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">수집 상태</h2>
           <div className="flex gap-2">
-            <PlannedButton feature="manage.runNow">지금 수집</PlannedButton>
-            <PlannedButton feature="manage.schedule">수집 주기 설정</PlannedButton>
+            <RunButton dataset={dataset} />
+            <Button size="sm" variant="outline" asChild>
+              <Link to={`/datasets/${encodeURIComponent(dataset.dataset_id)}/edit`}>수집 주기 설정</Link>
+            </Button>
           </div>
         </div>
         {!reg ? (
@@ -69,10 +76,35 @@ export function CollectionTab({ dataset }: { dataset: Dataset }) {
         )}
       </section>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <PlannedSection feature="detail.trend" />
-        <PlannedSection feature="detail.lineage" />
-      </div>
+      <section className="rounded-md border p-5">
+        <h2 className="mb-1 font-semibold">수집 추이</h2>
+        {!trend || trend.kind === 'none' ? (
+          <p className="text-sm text-muted-foreground">{trend?.reason ?? '불러오는 중...'}</p>
+        ) : trend.kind === 'periodic' ? (
+          <>
+            <p className="mb-2 text-xs text-muted-foreground">기간별 {trend.metric} ({trend.series?.length ?? 0}개 시점)</p>
+            <TrendChart points={(trend.series ?? []).map((p) => ({ date: p.date, value: p.value }))} label={trend.metric ?? ''} />
+          </>
+        ) : (
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">날짜별 새로 들어온 아이템</p>
+              <TrendChart points={trend.new_items ?? []} label="신규 아이템" height={160} />
+            </div>
+            <div>
+              <p className="mb-1 text-xs text-muted-foreground">날짜별 {trend.metric} (관측 스냅샷)</p>
+              <TrendChart points={(trend.observations ?? []).map((o) => ({ date: o.date, value: o.value }))} label={trend.metric ?? ''} height={160} />
+            </div>
+            {(trend.observations?.length ?? 0) < 7 && (
+              <p className="text-xs text-amber-700 md:col-span-2">
+                관측일이 {trend.observations?.length ?? 0}일뿐입니다 — 시계열 기반 관계(공변동)를 계산하기에는 짧습니다. 수집이 주기적으로 돌아야 쌓입니다.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
+      <PlannedSection feature="detail.lineage" />
     </div>
   )
 }

@@ -1,44 +1,48 @@
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '@/components/ui/accordion'
+import { useEffect, useState } from 'react'
 import { SearchResultCard } from '@/components/search/SearchResultCard'
+import { Pager } from '@/components/common/Pager'
 import type { SearchResultGroup } from '@/types/dataset'
 
-// 검색 결과를 전체데이터 / 정형데이터 / 뉴스데이터 / 유튜브데이터 / 블로그데이터로 묶어
-// 폴딩/언폴딩(아코디언) 가능한 형태로 렌더링한다.
+const SIZES = [10, 20, 50]
+
+// 결과를 유형 탭으로 나누고 페이지로 끊는다(참고: 모비젠 DATA CATALOG 통합검색 '10개씩 보기').
+// 목업은 '전체' 묶음과 유형별 묶음을 한꺼번에 펼쳐 같은 결과가 두 번씩 나왔다.
 export function ResultGroupAccordion({ groups }: { groups: SearchResultGroup[] }) {
+  const [tab, setTab] = useState<string>('all')
+  const [size, setSize] = useState(10)
+  const [page, setPage] = useState(1)
+  useEffect(() => { setTab('all'); setPage(1) }, [groups])
+
   if (groups.length === 0) {
     return (
       <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">
-        검색 결과가 없습니다. 다른 키워드로 다시 검색해보세요.
+        검색 결과가 없습니다. 다른 검색어나 필터로 다시 찾아보세요.
       </div>
     )
   }
-
-  const defaultOpen = groups.map((g) => g.dataType)
+  const g = groups.find((x) => x.dataType === tab) ?? groups[0]
+  const pages = Math.max(1, Math.ceil(g.results.length / size))
+  const shown = g.results.slice((page - 1) * size, page * size)
 
   return (
-    <Accordion type="multiple" defaultValue={defaultOpen} className="rounded-md border">
-      {groups.map((group) => (
-        <AccordionItem key={group.dataType} value={group.dataType}>
-          <AccordionTrigger
-            className={group.dataType === 'all' ? 'bg-primary text-primary-foreground rounded-t-md hover:bg-primary' : ''}
-          >
-            <span>
-              {group.label} <span className="font-normal opacity-80">({group.count}건)</span>
-            </span>
-          </AccordionTrigger>
-          <AccordionContent>
-            {group.results.length === 0 ? (
-              <p className="text-sm text-muted-foreground py-2">해당 유형의 결과가 없습니다.</p>
-            ) : (
-              <div className="grid gap-3">
-                {group.results.map((r) => (
-                  <SearchResultCard key={r.dataset_id} dataset={r} />
-                ))}
-              </div>
-            )}
-          </AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+        <div className="flex flex-wrap gap-1">
+          {groups.map((x) => (
+            <button key={x.dataType} onClick={() => { setTab(x.dataType); setPage(1) }}
+              className={`rounded-full px-3 py-1 text-sm ${x.dataType === g.dataType ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}>
+              {x.label} <span className="opacity-75">{x.count}</span>
+            </button>
+          ))}
+        </div>
+        <select className="rounded-md border bg-background px-2 py-1 text-xs" value={size}
+          onChange={(e) => { setSize(Number(e.target.value)); setPage(1) }} aria-label="한 쪽에 보일 개수">
+          {SIZES.map((n) => <option key={n} value={n}>{n}개씩 보기</option>)}
+        </select>
+      </div>
+      <p className="text-sm">총 <b className="text-primary">{g.count}</b>개</p>
+      <div className="grid gap-3">{shown.map((r) => <SearchResultCard key={r.dataset_id} dataset={r} />)}</div>
+      <Pager page={page} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }) }} />
+    </div>
   )
 }

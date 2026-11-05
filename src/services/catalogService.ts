@@ -13,6 +13,8 @@ export interface Facets {
   origins: FacetValue[]
   /** 공통 분류 대분류 (과학·기술·인문·사회·교육·의료·문화 중 실제로 쓰인 것) */
   categories: FacetValue[]
+  /** 중분류(`대분류 > 중분류`)별 건수 */
+  subcategories: FacetValue[]
 }
 
 export function getFacets() {

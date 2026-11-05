@@ -1,0 +1,116 @@
+// 운영 관리 화면 — 수집 현황·검토·라벨링·파이프라인·평가·연합 (src/api/console.py · manage.py)
+import { apiGet, apiPost, enc } from '@/services/api'
+import type { RunState } from '@/services/datasetService'
+
+export interface Overview {
+  stages: { key: string; label: string; count: number; unit: string; note: string }[]
+  by_type: { source_type: string; datasets: number; items: number }[]
+  waiting_on_human: { relations: number; category_suggestions: number; labels_total: number; labels_done: number }
+}
+export const getOverview = () => apiGet<Overview>('/v1/console/overview')
+
+export interface RegistryRow {
+  dataset_id: string
+  title: string
+  source_type: string
+  status: string
+  item_count: number | null
+  row_count: number | null
+  last_collected_at: string | null
+  next_collect_at: string | null
+  last_error: string | null
+  source_schema_fingerprint?: string | null
+  source_schema_checked_at?: string | null
+  source_schema_changed_at?: string | null
+}
+export const getRegistry = () => apiGet<{ drift_columns: boolean; items: RegistryRow[] }>('/v1/console/registry')
+
+export interface RunRow {
+  prov_id: number
+  dataset_id: string
+  title: string | null
+  activity_type: string
+  agent: string | null
+  triggered_by: string | null
+  started_at: string
+  ended_at: string | null
+  status: string
+  rows_affected: number | null
+  error_message: string | null
+}
+export const getRuns = (limit = 50) => apiGet<{ items: RunRow[] }>('/v1/console/runs', { limit })
+
+export interface ReviewRow {
+  id: number
+  source_dataset_id: string
+  source_title: string
+  target_dataset_id: string
+  target_title: string
+  relation_type: string
+  score: number
+  method: string
+  status: string
+  evidence: Record<string, unknown> | null
+}
+export const getReview = (status = 'PENDING', limit = 200) =>
+  apiGet<{ items: ReviewRow[] }>('/v1/console/review/relations', { status, limit })
+export const decideRelation = (id: number, action: 'APPROVED' | 'REJECTED' | 'PENDING') =>
+  apiPost<{ id: number; status: string }>('/v1/console/review/relations', { id, action })
+
+export interface LabelQuery {
+  query_id: string
+  query: string
+  candidates: { doc_id: string; title: string; grade: number | null }[]
+}
+export const getLabeling = () =>
+  apiGet<{ file: string; progress: { total: number; done: number }; queries: LabelQuery[] }>('/v1/console/labeling')
+export const saveLabel = (query_id: string, doc_id: string, grade: number | null) =>
+  apiPost<{ progress: { total: number; done: number } }>('/v1/console/labeling', { query_id, doc_id, grade })
+
+export interface GraphData {
+  root: string
+  nodes: { dataset_id: string; title: string; source_type: string; item_count: number | null; hop: number }[]
+  edges: {
+    source_dataset_id: string
+    target_dataset_id: string
+    relation_type: string
+    score: number
+    status: string
+    hop: number
+    evidence: Record<string, unknown> | null
+  }[]
+}
+export const getGraph = (id: string, hops = 2, perNode = 5) =>
+  apiGet<GraphData>(`/v1/console/datasets/${enc(id)}/graph`, { hops, per_node: perNode })
+
+export interface BundleItem {
+  dataset_id: string
+  title: string
+  score: number
+  reached_by: 'search' | 'relation' | 'both'
+  why: string
+  paths: { how: string; search_rank?: number; via?: string; via_title?: string; relation_type?: string; shared_keywords: string[] }[]
+}
+export const discover = (purpose: string, top_k = 10) =>
+  apiGet<{ purpose: string; seeds: unknown[]; bundle: BundleItem[]; note?: string }>('/v1/discover', { purpose, top_k })
+
+export interface Pipeline {
+  name: string
+  dataset_id: string
+  table: string
+  source_spec: string
+  steps: string[]
+  query?: Record<string, unknown>
+  limit?: number
+}
+export const getPipelines = () => apiGet<{ items: Pipeline[]; state: Record<string, RunState> }>('/v1/console/pipelines')
+export const runPipeline = (name: string, dryRun: boolean, limit?: number) =>
+  apiPost(`/v1/console/pipelines/${enc(name)}/run?dry_run=${dryRun}${limit ? `&limit=${limit}` : ''}`, {})
+export const getPipelineState = (name: string) => apiGet<RunState>(`/v1/console/pipelines/${enc(name)}/run`)
+
+export const runEval = (source = 'video') => apiPost(`/v1/console/eval/run?source=${source}`, {})
+export const getEvalState = (source = 'video') => apiGet<RunState>('/v1/console/eval/run', { source })
+
+export const getFederation = () =>
+  apiGet<{ portals: { source: string; datasets: number; last_update: string }[]; state: RunState }>('/v1/console/federation')
+export const runFederation = (max = 30) => apiPost(`/v1/console/federation/ckan/run?max_records=${max}`, {})

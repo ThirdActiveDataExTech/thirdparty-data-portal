@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import type { PopularDatasetItem } from '@/data/seedStatus'
+export type PopularDatasetItem = { dataset_id: string; title: string; created_at: string; note?: string }
 
 type PopularDatasetsTableProps = {
   data: PopularDatasetItem[]
@@ -13,7 +13,7 @@ export function PopularDatasetsTable({ data }: PopularDatasetsTableProps) {
           <tr className="bg-primary text-primary-foreground">
             <th className="w-20 px-4 py-2.5 text-left font-medium">순위</th>
             <th className="px-4 py-2.5 text-left font-medium">제목</th>
-            <th className="w-32 px-4 py-2.5 text-right font-medium">작성일</th>
+            <th className="w-32 px-4 py-2.5 text-right font-medium">아이템</th>
           </tr>
         </thead>
         <tbody>
@@ -22,14 +22,14 @@ export function PopularDatasetsTable({ data }: PopularDatasetsTableProps) {
               <td className="px-4 py-3 text-muted-foreground">{index + 1}</td>
               <td className="px-4 py-3">
                 <Link
-                  to={`/catalog/${item.dataset_id}`}
+                  to={`/catalog/${encodeURIComponent(item.dataset_id)}`}
                   className="text-[#4A6B8A] hover:text-primary hover:underline"
                 >
                   {item.title}
                 </Link>
               </td>
               <td className="px-4 py-3 text-right text-muted-foreground">
-                {item.created_at}
+                {item.note ?? item.created_at}
               </td>
             </tr>
           ))}

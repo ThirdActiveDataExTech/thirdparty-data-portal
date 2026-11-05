@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, Network, Code2, Package, Bookmark } from 'lucide-react'
+import { Download, Network, Code2, Heart } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -8,7 +8,8 @@ import { DATA_TYPE_LABEL } from '@/types/dataset'
 import type { Dataset } from '@/types/dataset'
 import { jsonldUrl } from '@/services/datasetService'
 import { rememberDataset } from '@/hooks/useRecentlyViewed'
-import { PlannedButton } from '@/components/common/NotReady'
+import { PackageButton } from '@/components/dataset/DatasetActions'
+import { useFavorites } from '@/hooks/useFavorites'
 import { MetadataTab } from '@/components/dataset/detail/MetadataTab'
 import { PreviewTab } from '@/components/dataset/detail/PreviewTab'
 import { RelationsTab } from '@/components/dataset/detail/RelationsTab'
@@ -64,10 +65,7 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
                 메타데이터 (JSON-LD)
               </a>
             </Button>
-            <PlannedButton feature="detail.package">
-              <Package className="mr-1 h-3.5 w-3.5" />
-              신뢰 패키지 (.zip)
-            </PlannedButton>
+            <PackageButton dataset={dataset} />
             <Button variant="outline" size="sm" asChild>
               <Link to={`/catalog/${encodeURIComponent(dataset.dataset_id)}/graph`}>
                 <Network className="mr-1 h-3.5 w-3.5" />
@@ -80,10 +78,7 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
                 API
               </a>
             </Button>
-            <PlannedButton feature="detail.bookmark" variant="ghost">
-              <Bookmark className="mr-1 h-3.5 w-3.5" />
-              담기
-            </PlannedButton>
+            <FavoriteButton dataset={dataset} />
           </div>
         )}
       </div>
@@ -113,5 +108,17 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
         </TabsContent>
       </Tabs>
     </div>
+  )
+}
+
+/** 관심 데이터 — 이 브라우저에 저장된다(계정이 없어서). 마이페이지에서 모아 본다 */
+function FavoriteButton({ dataset }: { dataset: Dataset }) {
+  const fav = useFavorites()
+  const on = fav.has(dataset.dataset_id)
+  return (
+    <Button variant="ghost" size="sm" onClick={() => fav.toggle({ dataset_id: dataset.dataset_id, title: dataset.title, dataType: dataset.dataType })}>
+      <Heart className={`mr-1 h-3.5 w-3.5 ${on ? 'fill-red-500 text-red-500' : ''}`} />
+      {on ? '관심 해제' : '관심'}
+    </Button>
   )
 }

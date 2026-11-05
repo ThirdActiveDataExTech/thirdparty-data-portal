@@ -37,6 +37,13 @@ export interface CatalogRow {
 
 const s = (v: string | null | undefined) => v ?? ''
 
+/** 외부 포털(CKAN)은 설명을 HTML로 준다(`<p>…<br>`). 화면에는 글만 보인다 */
+function plain(v: string | null | undefined): string {
+  if (!v) return ''
+  const txt = v.replace(/<[^>]*>?/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  return txt.replace(/\s+/g, ' ').trim()
+}
+
 /** 21개 메타데이터 밖이지만 사람이 볼 만한 것 — 상세의 '추가 메타데이터' */
 function customMetadata(r: CatalogRow): Record<string, string> {
   const out: Record<string, string> = {}
@@ -50,7 +57,7 @@ export function toDataset(r: CatalogRow): Dataset {
   return {
     dataset_id: r.dataset_id,
     title: s(r.title),
-    description: s(r.description),
+    description: plain(r.description),
     publisher: s(r.publisher),
     source_type: s(r.source_type),
     landing_page: s(r.landing_page),
