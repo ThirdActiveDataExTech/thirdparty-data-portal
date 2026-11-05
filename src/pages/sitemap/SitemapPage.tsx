@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { NAV_ITEMS } from '@/lib/constants'
+import { ADMIN_NAV, NAV_ITEMS } from '@/lib/constants'
 
 // 사이트맵 — 메뉴 구조에서 그대로 만든다(메뉴를 고치면 같이 바뀐다)
 const EXTRA: [string, [string, string][]][] = [
@@ -21,6 +21,14 @@ export function SitemapPage() {
               {(item.children ?? [{ label: item.label, path: item.path }]).map((c) => (
                 <li key={c.path}><Link to={c.path} className="text-muted-foreground hover:text-primary">{c.label}</Link></li>
               ))}
+            </ul>
+          </section>
+        ))}
+        {ADMIN_NAV.map((g) => (
+          <section key={g.label} className="rounded-md border border-amber-300/60 bg-card p-4">
+            <h2 className="mb-2 border-b pb-2 font-semibold">관리자 · {g.label}</h2>
+            <ul className="space-y-1 text-sm">
+              {g.items.map((c) => <li key={c.path}><Link to={c.path} className="text-muted-foreground hover:text-primary">{c.label}</Link></li>)}
             </ul>
           </section>
         ))}

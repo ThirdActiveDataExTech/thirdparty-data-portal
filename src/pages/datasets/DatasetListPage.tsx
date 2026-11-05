@@ -42,7 +42,7 @@ export function DatasetListPage() {
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => exportCsv({ keyword, type, origin })}><FileDown className="mr-1.5 h-4 w-4" />목록 CSV</Button>
           <Button asChild>
-            <Link to="/datasets/new"><Plus className="mr-1.5 h-4 w-4" />데이터셋 추가</Link>
+            <Link to="/admin/datasets/new"><Plus className="mr-1.5 h-4 w-4" />데이터셋 추가</Link>
           </Button>
         </div>
       </div>
@@ -80,13 +80,13 @@ export function DatasetListPage() {
             {isLoading && <tr><td colSpan={8} className="px-4 py-8 text-center text-muted-foreground">불러오는 중...</td></tr>}
             {!isLoading && !data?.items.length && (
               <tr><td colSpan={8} className="px-4 py-10 text-center text-muted-foreground">
-                조건에 맞는 데이터셋이 없습니다. <Link to="/datasets/new" className="font-medium text-primary">지금 등록하기</Link>
+                조건에 맞는 데이터셋이 없습니다. <Link to="/admin/datasets/new" className="font-medium text-primary">지금 등록하기</Link>
               </td></tr>
             )}
             {data?.items.map((d) => (
               <tr key={d.dataset_id} className="border-t hover:bg-secondary/30">
                 <td className="px-4 py-3">
-                  <Link to={`/datasets/${encodeURIComponent(d.dataset_id)}`} className="font-medium hover:text-primary">{d.title}</Link>
+                  <Link to={`/admin/datasets/${encodeURIComponent(d.dataset_id)}`} className="font-medium hover:text-primary">{d.title}</Link>
                   <div className="text-[11px] text-muted-foreground">{d.dataset_id}</div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3"><Badge variant="secondary">{DATA_TYPE_LABEL[d.dataType]}</Badge></td>

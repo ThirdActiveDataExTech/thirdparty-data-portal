@@ -3,13 +3,13 @@ import { FileSpreadsheet, FileText } from 'lucide-react'
 
 const OPTIONS = [
   {
-    to: '/datasets/new/unstructured',
+    to: '/admin/datasets/new/unstructured',
     title: '비정형데이터',
     description: 'YouTube·뉴스·블로그·쇼핑·페르소나 — 외부 원천에서 수집합니다(3rd party).',
     icon: FileText,
   },
   {
-    to: '/datasets/new/structured',
+    to: '/admin/datasets/new/structured',
     title: '정형데이터',
     description: '기관이 직접 보유한 정형 데이터(1st party) — 메타데이터(JSON)와 원본 파일을 올립니다.',
     icon: FileSpreadsheet,

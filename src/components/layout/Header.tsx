@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Map, ShieldCheck, LogIn, Menu, X, Bell, Globe } from 'lucide-react'
+import { Map, ShieldCheck, LogIn, Menu, X, Bell, Globe, Settings } from 'lucide-react'
 import { useNotReady } from '@/components/common/NotReady'
 import { NAV_ITEMS } from '@/lib/constants'
 import { useCurrentUser } from '@/hooks/useCurrentUser'
 import { cn } from '@/lib/utils'
 
-// [로고] | [메인 메뉴] | [기능 지도 · 사용자]
-// 하위 메뉴가 있는 항목(운영 관리·게시판)은 그 경로에 있을 때 2단 메뉴를 펼친다.
+// [로고] | [메인 메뉴] | [기능 지도 · 관리자 페이지 · 사용자]
+// 하위 메뉴가 있는 항목(데이터 검색·고객 지원)은 그 경로에 있을 때 2단 메뉴를 펼친다.
+// 관리 화면은 사용자 메뉴에 두지 않는다 — '관리자 페이지'(/admin, AdminLayout)로 들어간다.
 export function Header() {
   const user = useCurrentUser()
   const location = useLocation()
@@ -57,6 +58,10 @@ export function Header() {
             <Map className="h-4 w-4" />
             <span className="hidden sm:inline">기능 지도</span>
           </Link>
+          <Link to="/admin" className="flex items-center gap-1 text-sm text-foreground/70 hover:text-foreground">
+            <Settings className="h-4 w-4" />
+            <span className="hidden sm:inline">관리자 페이지</span>
+          </Link>
           <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium">
             <ShieldCheck className="h-3.5 w-3.5 text-primary" />
             {user.name}
@@ -81,7 +86,8 @@ export function Header() {
                 )}
               </div>
             ))}
-            <Link to="/roadmap" className="block py-2 text-sm">기능 지도</Link>
+            <Link to="/admin" className="block py-2 text-sm font-medium">관리자 페이지</Link>
+            <Link to="/roadmap" className="block py-1 text-sm">기능 지도</Link>
             <Link to="/sitemap" className="block py-1 text-sm">사이트맵</Link>
           </div>
         </nav>

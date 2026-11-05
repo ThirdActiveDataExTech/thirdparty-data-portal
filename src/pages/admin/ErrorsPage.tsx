@@ -16,7 +16,7 @@ export function ErrorsPage() {
   const orgs = [...new Set([...(data?.failed_runs ?? []), ...(data?.overdue ?? []), ...(data?.in_error ?? [])].map((r) => r.publisher ?? '—'))]
   const f = <T extends { publisher: string | null }>(rows: T[] = []) => rows.filter((r) => !org || (r.publisher ?? '—') === org)
   const name = (r: { dataset_id: string; title: string | null }) =>
-    r.title ? <Link to={`/datasets/${encodeURIComponent(r.dataset_id)}`} className="hover:text-primary">{r.title}</Link> : <span className="text-muted-foreground">(삭제됨) {r.dataset_id}</span>
+    r.title ? <Link to={`/admin/datasets/${encodeURIComponent(r.dataset_id)}`} className="hover:text-primary">{r.title}</Link> : <span className="text-muted-foreground">(삭제됨) {r.dataset_id}</span>
   const orgCell = (r: { publisher: string | null; source: string | null; source_type: string | null; party: string }) => (
     <span className="text-xs text-muted-foreground">{r.publisher ?? '—'} · {r.source_type ? sourceTypeLabel(r.source_type) : '—'}{r.party && ` · ${r.party}`}</span>
   )

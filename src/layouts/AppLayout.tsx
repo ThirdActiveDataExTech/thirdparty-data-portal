@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { ArrowUp } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
-import { Breadcrumb, pageLabel } from '@/components/layout/Breadcrumb'
+import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { Footer } from '@/components/layout/Footer'
 import { NotReadyProvider } from '@/components/common/NotReady'
+import { usePageChrome } from '@/hooks/usePageChrome'
 
 // NotReadyProvider는 라우터 **안쪽**에 둔다 — 팝업이 <Link>로 기능 지도를 연다.
 export function AppLayout() {
@@ -12,12 +13,7 @@ export function AppLayout() {
   const isMain = location.pathname === '/'
   const [showTop, setShowTop] = useState(false)
 
-  // 페이지가 바뀌면 맨 위에서 시작하고, 브라우저 탭 제목을 바꾼다
-  useEffect(() => {
-    window.scrollTo({ top: 0 })
-    const label = pageLabel(location.pathname)
-    document.title = label ? `${label} · ThirdEye 데이터 포털` : 'ThirdEye 데이터 포털'
-  }, [location.pathname])
+  usePageChrome('ThirdEye 데이터 포털')
 
   useEffect(() => {
     const onScroll = () => setShowTop(window.scrollY > 600)

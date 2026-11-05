@@ -31,7 +31,7 @@ export function CollectionPage() {
         <Panel title="사람이 처리해야 진도가 나가는 것" desc="자동으로 끝나지 않는 일">
           <div className="grid gap-3 text-sm md:grid-cols-3">
             <Link to="/admin/review" className="rounded border p-3 hover:border-primary">관계 검토 대기 <b className="text-primary">{w.relations}</b>건 →</Link>
-            <Link to="/datasets" className="rounded border p-3 hover:border-primary">분류 추천 확정 대기 <b className="text-primary">{w.category_suggestions}</b>건 →</Link>
+            <Link to="/admin/datasets" className="rounded border p-3 hover:border-primary">분류 추천 확정 대기 <b className="text-primary">{w.category_suggestions}</b>건 →</Link>
             <Link to="/admin/labeling" className="rounded border p-3 hover:border-primary">검색 평가 라벨 <b className="text-primary">{w.labels_done}/{w.labels_total}</b> →</Link>
           </div>
         </Panel>
@@ -47,7 +47,7 @@ export function CollectionPage() {
             <tbody>
               {reg.data?.items.map((r) => (
                 <tr key={r.dataset_id} className="border-t">
-                  <td className="py-2 pr-3"><Link to={`/datasets/${encodeURIComponent(r.dataset_id)}`} className="hover:text-primary">{r.title}</Link>
+                  <td className="py-2 pr-3"><Link to={`/admin/datasets/${encodeURIComponent(r.dataset_id)}`} className="hover:text-primary">{r.title}</Link>
                     {r.last_error && <div className="text-[11px] text-destructive">{r.last_error.slice(0, 80)}</div>}</td>
                   <td className="py-2 pr-3 text-xs">{sourceTypeLabel(r.source_type)}</td>
                   <td className="py-2 pr-3"><Badge variant={r.status === 'active' ? 'success' : 'outline'}>{r.status}</Badge></td>

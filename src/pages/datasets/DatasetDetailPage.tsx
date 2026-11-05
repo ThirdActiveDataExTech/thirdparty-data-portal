@@ -21,7 +21,7 @@ export function DatasetDetailPage() {
         </Button>
         <RunButton dataset={dataset} />
         <Button variant="outline" size="sm" asChild>
-          <Link to={`/datasets/${encodeURIComponent(dataset.dataset_id)}/edit`}>
+          <Link to={`/admin/datasets/${encodeURIComponent(dataset.dataset_id)}/edit`}>
             <Pencil className="mr-1 h-3.5 w-3.5" />
             수정 (주기·공개 범위·분류)
           </Link>

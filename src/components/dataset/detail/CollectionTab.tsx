@@ -9,7 +9,8 @@ import { PlannedSection } from '@/components/common/NotReady'
 
 const t = (v?: string | null) => (v ? v.slice(0, 16).replace('T', ' ') : '—')
 
-export function CollectionTab({ dataset }: { dataset: Dataset }) {
+/** `manage`일 때만(관리자 페이지) 수집 실행·주기 설정을 보인다 */
+export function CollectionTab({ dataset, manage = false }: { dataset: Dataset; manage?: boolean }) {
   const { data, isLoading } = useDatasetStatus(dataset.dataset_id)
   const { data: trend } = useTrend(dataset.dataset_id)
   if (isLoading) return <p className="py-10 text-center text-sm text-muted-foreground">불러오는 중...</p>
@@ -20,12 +21,14 @@ export function CollectionTab({ dataset }: { dataset: Dataset }) {
       <section className="rounded-md border p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">수집 상태</h2>
-          <div className="flex gap-2">
-            <RunButton dataset={dataset} />
-            <Button size="sm" variant="outline" asChild>
-              <Link to={`/datasets/${encodeURIComponent(dataset.dataset_id)}/edit`}>수집 주기 설정</Link>
-            </Button>
-          </div>
+          {manage && (
+            <div className="flex gap-2">
+              <RunButton dataset={dataset} />
+              <Button size="sm" variant="outline" asChild>
+                <Link to={`/admin/datasets/${encodeURIComponent(dataset.dataset_id)}/edit`}>수집 주기 설정</Link>
+              </Button>
+            </div>
+          )}
         </div>
         {!reg ? (
           <p className="text-sm text-muted-foreground">

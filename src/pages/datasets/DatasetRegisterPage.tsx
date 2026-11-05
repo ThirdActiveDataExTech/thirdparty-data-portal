@@ -128,7 +128,7 @@ export function DatasetRegisterPage() {
       {
         onSuccess: (r) => {
           toast.success('등록했습니다. 아직 수집 전(pending)입니다 — 상세에서 "지금 수집"을 누르세요')
-          navigate(`/datasets/${encodeURIComponent(r.dataset_id)}`)
+          navigate(`/admin/datasets/${encodeURIComponent(r.dataset_id)}`)
         },
         onError: (e) => toast.error(e instanceof ApiError ? e.message : String(e)),
       },
@@ -215,7 +215,7 @@ export function DatasetRegisterPage() {
       </section>
 
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={() => navigate('/datasets/new/unstructured')}>취소</Button>
+        <Button variant="outline" onClick={() => navigate('/admin/datasets/new/unstructured')}>취소</Button>
         <Button onClick={onRegister} disabled={!canRegister}>
           {register.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
           등록

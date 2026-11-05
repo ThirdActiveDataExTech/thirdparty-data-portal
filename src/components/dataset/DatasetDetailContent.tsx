@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, Network, Code2, Heart, Link2, BarChart3 } from 'lucide-react'
+import { Download, Network, Code2, Heart, Link2, BarChart3, Settings } from 'lucide-react'
 import { toast } from 'sonner'
 import { PlannedButton, PlannedSection } from '@/components/common/NotReady'
 import { Badge } from '@/components/ui/badge'
@@ -90,6 +90,13 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
               <BarChart3 className="mr-1 h-3.5 w-3.5" />
               분석 도구로 보내기
             </PlannedButton>
+            {/* 운영 작업(수집 실행·분류 확정·수정·삭제)은 관리자 페이지에서만 한다. 권한이 생기면 관리자에게만 보인다 */}
+            <Button variant="ghost" size="sm" asChild>
+              <Link to={`/admin/datasets/${encodeURIComponent(dataset.dataset_id)}`}>
+                <Settings className="mr-1 h-3.5 w-3.5" />
+                관리
+              </Link>
+            </Button>
           </div>
         )}
       </div>
@@ -113,10 +120,10 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
           <RelationsTab dataset={dataset} />
         </TabsContent>
         <TabsContent value="features" className="mt-4">
-          <FeaturesTab dataset={dataset} />
+          <FeaturesTab dataset={dataset} manage={mode === 'manage'} />
         </TabsContent>
         <TabsContent value="collection" className="mt-4">
-          <CollectionTab dataset={dataset} />
+          <CollectionTab dataset={dataset} manage={mode === 'manage'} />
         </TabsContent>
         <TabsContent value="community" className="mt-4">
           {/* 연구계획서 케이웨어 과업(④) — 사용자 기반 액티브 메타데이터·적합성 검증·공유.

@@ -108,7 +108,7 @@ export function DeleteButton({ dataset }: { dataset: Dataset }) {
             <Button variant="outline" onClick={() => setOpen(false)}>취소</Button>
             <Button variant="destructive" disabled={typed !== dataset.title || del.isPending}
               onClick={() => del.mutate(dataset.dataset_id, {
-                onSuccess: () => { toast.success('삭제했습니다'); setOpen(false); navigate('/datasets') },
+                onSuccess: () => { toast.success('삭제했습니다'); setOpen(false); navigate('/admin/datasets') },
                 onError: (e) => toast.error((e as Error).message),
               })}>
               {del.isPending && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}

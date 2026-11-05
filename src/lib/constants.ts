@@ -9,6 +9,7 @@ export type NavItem = {
   children?: readonly NavChild[]
 }
 
+/** 사용자 포털 상단 메뉴. 관리 화면은 여기 두지 않는다 — `ADMIN_NAV`(관리자 페이지)로 간다 */
 export const NAV_ITEMS: readonly NavItem[] = [
   {
     label: '데이터 검색',
@@ -21,23 +22,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ],
   },
   { label: '데이터 합치기', path: '/bundle' },
-  { label: '데이터셋 관리', path: '/datasets' },
   { label: '데이터셋 현황', path: '/status' },
-  {
-    label: '운영 관리',
-    path: '/admin',
-    children: [
-      { label: '수집 현황', path: '/admin/collection' },
-      { label: '수집 오류', path: '/admin/errors' },
-      { label: '관계 검토', path: '/admin/review' },
-      { label: '검색 평가', path: '/admin/labeling' },
-      { label: '파이프라인', path: '/admin/pipelines' },
-      { label: '연계 관리', path: '/admin/integrations' },
-      { label: '품질·배포', path: '/admin/quality' },
-      { label: '활용 현황', path: '/admin/usage' },
-      { label: '시스템 관리', path: '/admin/system' },
-    ],
-  },
   {
     label: '고객 지원',
     path: '/support',
@@ -50,6 +35,49 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ],
   },
   { label: 'My Catalog', path: '/mypage' },
+] as const
+
+export type AdminNavGroup = {
+  label: string
+  items: readonly NavChild[]
+}
+
+/**
+ * 관리자 페이지 왼쪽 메뉴. 모든 관리 화면은 `/admin` 아래에 둔다 —
+ * 권한이 생기면 이 경로 하나만 막으면 되고, 별도 앱으로 떼어 낼 때도 이 아래만 옮긴다.
+ */
+export const ADMIN_NAV: readonly AdminNavGroup[] = [
+  {
+    label: '데이터셋',
+    items: [
+      { label: '데이터셋 목록', path: '/admin/datasets' },
+      { label: '데이터셋 추가', path: '/admin/datasets/new' },
+    ],
+  },
+  {
+    label: '수집',
+    items: [
+      { label: '수집 현황', path: '/admin/collection' },
+      { label: '수집 오류', path: '/admin/errors' },
+      { label: '파이프라인', path: '/admin/pipelines' },
+      { label: '연계 관리', path: '/admin/integrations' },
+    ],
+  },
+  {
+    label: '품질·검토',
+    items: [
+      { label: '관계 검토', path: '/admin/review' },
+      { label: '검색 평가', path: '/admin/labeling' },
+      { label: '품질·배포', path: '/admin/quality' },
+    ],
+  },
+  {
+    label: '운영',
+    items: [
+      { label: '활용 현황', path: '/admin/usage' },
+      { label: '시스템 관리', path: '/admin/system' },
+    ],
+  },
 ] as const
 
 /**

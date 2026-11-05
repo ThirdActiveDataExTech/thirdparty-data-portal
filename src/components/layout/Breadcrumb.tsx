@@ -42,7 +42,7 @@ export const LABELS: Record<string, string> = {
   indicators: '성능지표',
   category: '카테고리 트리맵',
   bundle: '데이터 합치기',
-  admin: '운영 관리',
+  admin: '관리자',
   collection: '수집 현황',
   review: '관계 검토',
   labeling: '검색 평가',
@@ -52,19 +52,21 @@ export const LABELS: Record<string, string> = {
   roadmap: '기능 지도',
 }
 
-export function Breadcrumb() {
+/** `root`를 주면 그 경로를 첫 칸으로 삼는다 — 관리자 페이지는 `/admin`이 뿌리다 */
+export function Breadcrumb({ root }: { root?: { label: string; path: string } }) {
   const location = useLocation()
-  const segments = location.pathname.split('/').filter(Boolean)
+  const base = root?.path.split('/').filter(Boolean) ?? []
+  const segments = location.pathname.split('/').filter(Boolean).slice(base.length)
 
-  if (segments.length === 0) return null
+  if (segments.length === 0 && !root) return null
 
   return (
     <div className="container flex items-center gap-1.5 py-3 text-sm text-muted-foreground">
-      <Link to="/" className="hover:text-foreground">
-        Home
+      <Link to={root?.path ?? '/'} className="hover:text-foreground">
+        {root?.label ?? 'Home'}
       </Link>
       {segments.map((seg, idx) => {
-        const path = '/' + segments.slice(0, idx + 1).join('/')
+        const path = '/' + [...base, ...segments.slice(0, idx + 1)].join('/')
         const isLast = idx === segments.length - 1
         const label = LABELS[seg] ?? (decodeURIComponent(seg).startsWith('urn:') ? '상세' : isLast ? '상세' : seg)
         return (

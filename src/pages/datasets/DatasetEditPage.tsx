@@ -45,7 +45,7 @@ function EditForm({ dataset }: { dataset: Dataset }) {
       {
         onSuccess: (r) => {
           toast.success(`수정했습니다 (${r.updated.join(', ')})`)
-          navigate(`/datasets/${encodeURIComponent(dataset.dataset_id)}`)
+          navigate(`/admin/datasets/${encodeURIComponent(dataset.dataset_id)}`)
         },
         onError: (e) => toast.error((e as Error).message),
       },

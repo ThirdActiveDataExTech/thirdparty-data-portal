@@ -10,7 +10,8 @@ interface Cat { rank: number; score: number; category: string }
 
 // B1 특징 추출 결과. 등록 메타데이터가 아니라 **아이템에서 역산한** 것이다 —
 // 사람이 쓴 설명은 평균 28자라 데이터셋이 무엇에 관한 것인지 알기 어렵다.
-export function FeaturesTab({ dataset }: { dataset: Dataset }) {
+/** `manage`일 때만(관리자 페이지) 분류 추천을 골라 확정할 수 있다. 사용자 화면에서는 추천을 보기만 한다 */
+export function FeaturesTab({ dataset, manage = false }: { dataset: Dataset; manage?: boolean }) {
   const f = (dataset.features ?? {}) as Record<string, unknown>
   const kws = (f.top_keywords as Kw[] | undefined) ?? []
   const rep = (f.representative_text as string[] | undefined) ?? []
@@ -86,25 +87,29 @@ export function FeaturesTab({ dataset }: { dataset: Dataset }) {
             <div>
               <h2 className="font-semibold">공통 분류 추천</h2>
               <p className="text-xs text-muted-foreground">
-                자동으로 부여하지 않습니다(ADR-020). 골라서 확정하세요 — 최대 3개, 먼저 고른 것이 대표 분류입니다
+                {manage
+                  ? '자동으로 부여하지 않습니다(ADR-020). 골라서 확정하세요 — 최대 3개, 먼저 고른 것이 대표 분류입니다'
+                  : '특징에서 계산한 추천입니다. 확정은 관리자 페이지에서 합니다(ADR-020)'}
               </p>
             </div>
-            <Button size="sm" onClick={confirm} disabled={!picked.length || update.isPending ||
-              JSON.stringify(picked) === JSON.stringify(dataset.category)}>
-              분류 확정 ({picked.length})
-            </Button>
+            {manage && (
+              <Button size="sm" onClick={confirm} disabled={!picked.length || update.isPending ||
+                JSON.stringify(picked) === JSON.stringify(dataset.category)}>
+                분류 확정 ({picked.length})
+              </Button>
+            )}
           </div>
           <div className="space-y-1.5">
             {cats.map((c) => (
-              <label key={c.category} className="flex cursor-pointer items-center gap-3 text-sm">
-                <input type="checkbox" checked={picked.includes(c.category)} onChange={() => togglePick(c.category)} />
+              <label key={c.category} className={`flex items-center gap-3 text-sm ${manage ? 'cursor-pointer' : ''}`}>
+                {manage && <input type="checkbox" checked={picked.includes(c.category)} onChange={() => togglePick(c.category)} />}
                 <span className="w-5 text-muted-foreground">{c.rank}</span>
                 <span className="w-40">{c.category}</span>
                 <div className="h-2 flex-1 rounded bg-secondary">
                   <div className="h-2 rounded bg-primary/70" style={{ width: `${c.score * 100}%` }} />
                 </div>
                 <span className="w-12 text-right text-xs text-muted-foreground">{c.score.toFixed(3)}</span>
-                {picked[0] === c.category && <span className="text-[10px] text-primary">대표</span>}
+                {manage && picked[0] === c.category && <span className="text-[10px] text-primary">대표</span>}
               </label>
             ))}
           </div>
