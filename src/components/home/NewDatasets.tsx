@@ -4,7 +4,8 @@ import { Badge } from '@/components/ui/badge'
 import { DATA_TYPE_LABEL } from '@/types/dataset'
 
 export function NewDatasets() {
-  const { data } = useDatasetList({ sort: 'created_at', limit: 6 })
+  // 외부 포털 연합분은 뺀다 — 한 번에 수십 건씩 들어와 우리 수집 데이터를 밀어낸다(결정 2026-11-05)
+  const { data } = useDatasetList({ sort: 'created_at', limit: 6, excludeSourceType: 'external_catalog' })
 
   return (
     <section className="container py-12">

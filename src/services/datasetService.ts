@@ -6,6 +6,8 @@ export interface ListDatasetsParams {
   keyword?: string
   publisher?: string
   sourceType?: string
+  /** 이 원천 유형은 뺀다(쉼표 구분) — 예: 'external_catalog' */
+  excludeSourceType?: string
   category?: string
   origin?: string
   party?: string
@@ -29,6 +31,7 @@ export async function listDatasets(params: ListDatasetsParams = {}) {
     q: params.keyword,
     publisher: params.publisher,
     source_type: params.sourceType,
+    exclude_source_type: params.excludeSourceType,
     category: params.category,
     origin: params.origin,
     party: params.party,
