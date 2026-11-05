@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 
-const LABELS: Record<string, string> = {
+export const LABELS: Record<string, string> = {
   search: '데이터 검색',
   catalog: '데이터셋 조회',
   datasets: '데이터셋 관리',
@@ -28,6 +28,18 @@ const LABELS: Record<string, string> = {
   news: '네이버 뉴스',
   blog: '네이버 블로그',
   graph: '관계 지도',
+  sitemap: '사이트맵',
+  policy: '정책',
+  terms: '이용약관',
+  privacy: '개인정보처리방침',
+  data: '데이터 이용 정책',
+  inquiry: '1:1 문의',
+  developer: '개발자 센터',
+  login: '로그인',
+  usage: '활용 현황',
+  errors: '수집 오류',
+  system: '시스템 관리',
+  indicators: '성능지표',
   category: '카테고리 트리맵',
   bundle: '데이터 합치기',
   admin: '운영 관리',
@@ -70,4 +82,14 @@ export function Breadcrumb() {
       })}
     </div>
   )
+}
+
+/** 현재 경로의 마지막 의미 있는 라벨 — 브라우저 탭 제목에 쓴다 */
+export function pageLabel(pathname: string): string {
+  const segs = pathname.split('/').filter(Boolean)
+  for (let i = segs.length - 1; i >= 0; i--) {
+    const l = LABELS[segs[i]]
+    if (l) return l
+  }
+  return segs.length ? '상세' : ''
 }

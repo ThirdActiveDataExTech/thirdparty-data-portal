@@ -38,6 +38,7 @@ export function PreviewTab({ dataset }: { dataset: Dataset }) {
 
   return (
     <div className="space-y-2">
+      <PlannedSection feature="w1.fileTime" title="파일 시점 선택·비교 (정형)" />
       <p className="text-xs text-muted-foreground">
         {data.table} 상위 {data.items.length}건 (전체 {dataset.item_count?.toLocaleString() ?? '—'}건)
       </p>

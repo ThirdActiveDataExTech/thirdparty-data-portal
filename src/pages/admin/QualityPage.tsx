@@ -10,6 +10,11 @@ export function QualityPage() {
         <PlannedSection feature="admin.deploy" />
         <PlannedSection feature="search.synonym" title="카탈로그 동의어 사전" />
         <PlannedSection feature="catalog.standard" />
+        <PlannedSection feature="w3.verify" />
+        <PlannedSection feature="k1.policy" />
+        <PlannedSection feature="adm.fusion" />
+        <PlannedSection feature="k4.monitor" />
+        <PlannedSection feature="exp.standard" />
       </div>
     </div>
   )

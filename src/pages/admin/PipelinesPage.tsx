@@ -48,6 +48,8 @@ export function PipelinesPage() {
       <div className="grid gap-3 md:grid-cols-2">
         <PlannedSection feature="manage.registerAdapter" title="파이프라인 스펙 편집" />
         <PlannedSection feature="admin.scheduler" />
+        <PlannedSection feature="a1.agent" />
+        <PlannedSection feature="a2.video9" />
       </div>
       <LogDialog open={!!open} onOpenChange={(o) => !o && setOpen(null)} title={`파이프라인 ${open ?? ''}`} state={state.data} />
     </div>

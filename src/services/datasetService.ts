@@ -8,6 +8,7 @@ export interface ListDatasetsParams {
   sourceType?: string
   category?: string
   origin?: string
+  party?: string
   sort?: 'title' | 'created_at' | 'updated_at' | 'item_count'
   limit?: number
   page?: number
@@ -30,6 +31,7 @@ export async function listDatasets(params: ListDatasetsParams = {}) {
     source_type: params.sourceType,
     category: params.category,
     origin: params.origin,
+    party: params.party,
     sort: params.sort ?? 'updated_at',
     limit: pageSize,
     offset: (page - 1) * pageSize,

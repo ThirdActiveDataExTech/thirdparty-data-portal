@@ -31,7 +31,11 @@ export function IntegrationsPage() {
         </table>
       </Panel>
       <div className="grid gap-3 md:grid-cols-2">
-        <PlannedSection feature="admin.llm" />
+        <PlannedSection feature="m7.sllm" />
+        <PlannedSection feature="m7.hub" />
+        <PlannedSection feature="m6.vdap" />
+        <PlannedSection feature="k4.legacy" />
+        <PlannedSection feature="m8.datahub" />
         <PlannedSection feature="admin.wisenutRelations" />
         <PlannedSection feature="search.federated" title="다중 포털 연합 (SDMX 등)" />
         <PlannedSection feature="search.structured" title="정형 데이터 연계 (와이즈넛)" />

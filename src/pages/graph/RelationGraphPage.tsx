@@ -125,6 +125,8 @@ export function RelationGraphPage() {
       <div className="grid gap-3 md:grid-cols-2">
         <PlannedSection feature="graph.cluster" />
         <PlannedSection feature="graph.join" />
+        <PlannedSection feature="k2.userGraph" />
+        <PlannedSection feature="w2.typedRelations" />
       </div>
     </div>
   )

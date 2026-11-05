@@ -87,6 +87,8 @@ export function ReviewPage() {
 
       <div className="grid gap-3 md:grid-cols-2">
         <PlannedSection feature="admin.wisenutRelations" />
+        <PlannedSection feature="w1.mapping" />
+        <PlannedSection feature="w2.lmRelation" />
         <PlannedSection feature="admin.categoryConfirm" title="분류 체계 확정 (D-1)" />
       </div>
     </div>

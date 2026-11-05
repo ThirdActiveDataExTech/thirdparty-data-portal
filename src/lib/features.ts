@@ -19,6 +19,8 @@ export interface Feature {
   label: string
   /** 로드맵 과업 */
   task: string
+  /** 연구계획서상 담당 기관. 비우면 모비젠 */
+  org?: string
   status: FeatureStatus
   /** 어느 화면에 있는가 */
   screen: string
@@ -43,7 +45,26 @@ export const TASKS: Record<string, string> = {
   C7: '외부 모듈 연계 ((s)LLM)',
   D1: '플랫폼 운영 기능',
   D2: '실증·시범서비스 지원',
+  // ── 모비젠이 RFP에 추가 제안한 과업 (연구계획서 〈RFP 대비 제안항목〉) ──
+  M5: '데이터 위·변조와 임의 변경 방지',
+  M6: '분석·시각화 도구 연계 (IRIS VDAP 등)',
+  M7: 'GPT 스토어·허깅페이스·sLLM 연동',
+  // ── 와이즈넛 (공동1) ──
+  W1: '액티브 메타데이터 구조·카탈로그 (와이즈넛)',
+  W2: 'AI 기반 데이터 관계 생성 (와이즈넛)',
+  W3: '메타데이터 검증·평가 자동화 (와이즈넛)',
+  // ── 케이웨어 (공동2) ──
+  K1: '사용자 기반 액티브 메타데이터 (케이웨어)',
+  K2: '관계 분석·자동 탐색·시각화 (케이웨어)',
+  K3: '데이터 적합성 검증·공유 (케이웨어)',
+  K4: '엔터프라이즈 데이터허브·운영 (케이웨어)',
+  // ── 공통 ──
+  ADM: '관리자 포털 (참고: 모비젠 DATA CATALOG)',
+  EXP: '표준·사용성·확산 (CCCR) / 실증 (SBSi·연세의료원)',
+  WEB: '웹 포털 기본 기능',
 }
+
+export const ORGS = ['모비젠', '와이즈넛', '케이웨어', 'CCCR', 'SBSi', '연세의료원'] as const
 
 export const FEATURES: Feature[] = [
   // ── 데이터 찾기 ───────────────────────────────────────────────────────
@@ -112,8 +133,10 @@ export const FEATURES: Feature[] = [
   { id: 'manage.registerUnstructured', label: '비정형 데이터셋 등록 (YouTube·뉴스·블로그)', task: 'D1', status: 'ready', screen: '/datasets/new',
     note: 'YouTube·뉴스·블로그. 서버가 URL·@핸들을 채널 ID로 풀고 중복 수집 조건을 경고한다. 등록 직후 pending' },
   { id: 'manage.registerDeclarative', label: '쇼핑·페르소나 인사이트 등록', task: 'D1', status: 'partial', screen: '/datasets/new', note: '쇼핑·페르소나 등록 동작. 카테고리는 ID:이름 직접 입력 — 네이버 쇼핑 카테고리 트리 조회 API 없음' },
-  { id: 'manage.registerStructured', label: '정형 데이터셋 등록 (파일 업로드·반자동 매핑)', task: 'A3', status: 'planned', screen: '/datasets/new/structured',
-    note: '와이즈넛 영역. 저장 구조 합의 후' },
+  { id: 'manage.registerStructured', label: '정형 1st party 업로드 (메타데이터 JSON + 원본 파일)', task: 'A3', status: 'ready', screen: '/datasets/new/structured',
+    note: '원본은 오브젝트 스토리지, 메타데이터는 초안(dcat_dataset_draft, PENDING)으로 저장. 같은 조합 재업로드는 막힌다. 매핑 대기 중엔 취소 가능' },
+  { id: 'manage.structuredMapping', label: '정형 메타데이터 파싱·표준 매핑 → 카탈로그 등재', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/datasets/new/structured',
+    note: '와이즈넛 알고리즘이 PENDING 초안을 집어 가 매핑한다. 포털은 상태를 보여 준다' },
   { id: 'manage.registerAdapter', label: '새 원천 연결 (어댑터 스펙)', task: 'A1', status: 'partial', screen: '/datasets/new',
     note: 'YAML 스펙만으로 신규 원천 수집 가능(A1). 스펙 편집 화면은 없다' },
   { id: 'manage.edit', label: '메타데이터 수정', task: 'D1', status: 'ready', screen: '/datasets/:id/edit', note: '제목·설명·키워드·수집 주기(P{n}D)·공개 범위·분류. 수집 대상은 바꾸지 않는다(새 데이터셋으로)' },
@@ -130,6 +153,8 @@ export const FEATURES: Feature[] = [
   { id: 'status.trend', label: '수집량 추이', task: 'C4', status: 'planned', screen: '/status', note: '일자별 집계 API 없음' },
 
   // ── 운영 관리 ─────────────────────────────────────────────────────────
+  { id: 'admin.errors', label: '수집 오류 — 전 기관 실패·지연·업로드 실패', task: 'D1', status: 'ready', screen: '/admin/errors',
+    note: '기관·원천 구분 없이. 정형(와이즈넛)도 같은 운영 테이블을 쓰므로 함께 나온다' },
   { id: 'admin.collection', label: '수집 현황 (단계별 적체·실행 이력)', task: 'D1', status: 'ready', screen: '/admin/collection', note: '와이즈넛 화면1' },
   { id: 'admin.drift', label: '원천 스키마 변화 감지', task: 'C4', status: 'partial', screen: '/admin/collection',
     note: '감지는 동작. 기록 컬럼 마이그레이션 미적용(승인 대기)' },
@@ -145,7 +170,6 @@ export const FEATURES: Feature[] = [
   { id: 'admin.evalRun', label: '검색 성능 측정 (Recall·MRR·nDCG)', task: 'C1', status: 'ready', screen: '/admin/labeling',
     note: '평가셋으로 검색 설정별 Recall·MRR·nDCG를 서버에서 측정. 주제형 라벨이 채워질수록 의미가 생긴다' },
   { id: 'admin.federation', label: '외부 포털 연합 관리', task: 'C6', status: 'ready', screen: '/admin/integrations', note: 'CKAN 포털에서 메타데이터를 다시 받아 오기 + 실행 로그. 포털 추가 화면은 없다' },
-  { id: 'admin.llm', label: '외부 모듈 연계 (sLLM 어댑터)', task: 'C7', status: 'planned', screen: '/admin/integrations', note: 'C7 미착수' },
   { id: 'admin.quality', label: '품질·거버넌스 지표', task: 'D1', status: 'planned', screen: '/admin/quality', note: 'D1 목표선' },
   { id: 'admin.deploy', label: '실증 환경 배포·모니터링', task: 'D2', status: 'planned', screen: '/admin/quality', note: 'D2. Docker 빌드 미검증' },
 
@@ -165,10 +189,113 @@ export const FEATURES: Feature[] = [
   { id: 'my.reviews', label: '리뷰 데이터', task: 'D1', status: 'planned', screen: '/mypage', note: '리뷰 저장소·계정 없음' },
   { id: 'my.extracted', label: '데이터 추출(내려받기) 내역', task: 'C5', status: 'planned', screen: '/mypage', note: '내려받기 기록을 남기지 않는다' },
 
+
+  // ════ 연구계획서 기준 재검토에서 추가 (2026-11-05) ════════════════════════════
+  // ── 모비젠 RFP 추가 제안 ──
+  { id: 'm5.tamper', label: '위·변조·임의 변경 방지 (무결성 검증)', task: 'M5', status: 'partial', screen: '/catalog/:id',
+    note: '패키지 SHA-256 + HMAC 서명·검증 CLI는 있다. 원본·메타데이터 변경 감시와 포털 검증 화면은 없다' },
+  { id: 'm6.vdap', label: 'IRIS VDAP 등 분석·시각화 도구로 보내기', task: 'M6', status: 'planned', screen: '/catalog/:id',
+    note: 'RFP 추가 제안 ⑥. 연계 규격 미정' },
+  { id: 'm7.hub', label: 'GPT 스토어·허깅페이스 연동', task: 'M7', status: 'planned', screen: '/admin/integrations', note: 'RFP 추가 제안 ⑦' },
+  { id: 'm7.sllm', label: 'sLLM 연동 (요약·질의 해석)', task: 'M7', status: 'planned', screen: '/admin/integrations',
+    note: 'RFP 추가 제안 ⑦ · C7. 외부 LLM 금지(ADR-013) — 로컬 모델 필요' },
+  { id: 'm8.datahub', label: '데이터 허브 오픈 API (이종 도메인 메타 확장)', task: 'C6', status: 'partial', screen: '/docs',
+    note: 'RFP 추가 제안 ⑧. 카탈로그·검색 OpenAPI는 있다. 인증·쿼터·사용 통계 없음' },
+  { id: 'a1.agent', label: '데이터 수집 에이전트 모듈', task: 'A1', status: 'partial', screen: '/admin/pipelines',
+    note: '3차년도 SW 산출물. 별도 저장소(sw_copyright)로 저작권 등록용 작성됨 — 포털 연동 없음' },
+  { id: 'a2.video9', label: '영상 메타데이터 추출 9필드 (언어·객체·자막·음악 등)', task: 'A2', status: 'partial', screen: '/catalog/:id',
+    note: '성능평가 ③에서 9/9 통과(평균 0.955). 파이프라인·포털에는 안 붙었다' },
+
+  // ── 와이즈넛 ──
+  { id: 'w1.catalog', label: '정형 데이터 카탈로그 (data.go.kr·KOSIS)', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/search',
+    note: 'meta_datagokr_file 0건. 저장 구조·임베딩 규약 협의 중(D-2)' },
+  { id: 'w1.mapping', label: '등재 검토 — 반자동 매핑 확인·중복 판정·병합', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/admin/review',
+    note: '와이즈넛 설계 초안 화면2. dcat_dataset_draft·외부 식별자로 판정' },
+  { id: 'w1.attr', label: '데이터셋 현황 메타데이터 17종 필터 (dcat_dataset_attr)', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/search',
+    note: '정형 고유 항목(통계명·집계 단위 등). 검색 필터의 원본' },
+  { id: 'w1.fileTime', label: '파일 시점 선택·시점 간 비교', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/catalog/:id',
+    note: '와이즈넛 화면4. 연도별 분할 파일(TIMESERIES_SUCCESSOR)' },
+  { id: 'w1.groupResults', label: '검색 결과를 관계로 묶어 제시 (동종 판본 접기·취합본 우선)', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/search',
+    note: '와이즈넛 화면3. SAME_KIND 관계가 있어야 한다' },
+  { id: 'w2.lmRelation', label: '언어모델·GNN 기반 관계 생성', task: 'W2', org: '와이즈넛', status: 'planned', screen: '/admin/review',
+    note: '결과 수용 규격(B4) 미합의' },
+  { id: 'w2.typedRelations', label: '정형 관계 6종 (속성 보완·집계 맥락·인접·동종·시계열·컬럼명 유사)', task: 'W2', org: '와이즈넛', status: 'planned', screen: '/catalog/:id/graph',
+    note: 'relation_type_registry에 정의만 있다. 정형 데이터가 먼저' },
+  { id: 'w3.verify', label: '액티브 메타데이터 검증·평가 자동화', task: 'W3', org: '와이즈넛', status: 'planned', screen: '/admin/quality', note: '4차년도' },
+  { id: 'w1.mlCatalog', label: '머신러닝 기반 데이터 카탈로그 고도화', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/search', note: '4차년도' },
+  { id: 'w1.docExtract', label: '문서(PDF) 메타데이터 자동 추출 — 9종 항목', task: 'W1', org: '와이즈넛', status: 'planned', screen: '/datasets/new',
+    note: '정형 등록의 메타데이터 파일 업로드와 연결' },
+
+  // ── 케이웨어 ──
+  { id: 'k1.userMeta', label: '사용자 확장 메타데이터 — 주석·활용 사례·관련 문서·라벨', task: 'K1', org: '케이웨어', status: 'planned', screen: '/catalog/:id',
+    note: '2~4차년도. 사용자가 탐색한 데이터에 직접 메타데이터를 더한다. 계정·권한이 먼저' },
+  { id: 'k1.history', label: '메타데이터 편집·변경 이력', task: 'K1', org: '케이웨어', status: 'partial', screen: '/catalog/:id',
+    note: '1차년도 SW "메타데이터 변경이력 관리 모듈". 수집 이력(provenance)과 원천 스키마 변화는 있다. 사람이 고친 이력은 남기지 않는다' },
+  { id: 'k1.policy', label: '사용자 정책 기반 메타데이터 속성 분류 (연관성·접근성·보안)', task: 'K1', org: '케이웨어', status: 'planned', screen: '/admin/quality', note: '' },
+  { id: 'k2.recommend', label: '개인화된 데이터 관계 추천', task: 'K2', org: '케이웨어', status: 'planned', screen: '/catalog/:id', note: '사용 이력이 필요하다(C2 목표선과 같은 전제)' },
+  { id: 'k2.userGraph', label: '사용자별 지식그래프 구성·공유', task: 'K2', org: '케이웨어', status: 'planned', screen: '/catalog/:id/graph',
+    note: '2차년도 SW "사용자 기반 지식그래프 시각화 모듈"' },
+  { id: 'k2.dashboard', label: '특징·관계 분석 고급 시각화 대시보드', task: 'K2', org: '케이웨어', status: 'partial', screen: '/status',
+    note: '현황·트리맵·관계 지도·특징 탭이 기본형. ECharts/D3 대시보드는 목표선' },
+  { id: 'k3.suitability', label: '데이터 적합성 검증 — 평가 매트릭스 점수·결과 저장', task: 'K3', org: '케이웨어', status: 'planned', screen: '/catalog/:id',
+    note: '3차년도 "메타데이터 적합성 평가 매트릭스 스코어 시각화"' },
+  { id: 'k3.feedback', label: '사용자 품질 피드백 (리뷰·추천 → 적합성 점수 반영)', task: 'K3', org: '케이웨어', status: 'planned', screen: '/catalog/:id',
+    note: '4차년도. 참고 포털의 사용자 리뷰·추천과 같은 자리' },
+  { id: 'k3.share', label: '데이터 공유 (기관·사용자 간)', task: 'K3', org: '케이웨어', status: 'planned', screen: '/catalog/:id', note: '' },
+  { id: 'k4.virtual', label: '데이터 가상화 — 원본 위치와 무관한 통합 조회', task: 'K4', org: '케이웨어', status: 'planned', screen: '/catalog/:id',
+    note: '사용자별·목적별 능동형 패키징 조회 실증과 연결' },
+  { id: 'k4.auth', label: 'OAuth2 접근 권한 인증', task: 'K4', org: '케이웨어', status: 'planned', screen: '전체', note: '3~4차년도' },
+  { id: 'k4.monitor', label: '하이브리드 클라우드 운영·모니터링 (클러스터·로그·오토스케일)', task: 'K4', org: '케이웨어', status: 'planned', screen: '/admin/system', note: 'Prometheus 로그, HPA' },
+  { id: 'k4.legacy', label: '기관 레거시·외부 시스템 연계', task: 'K4', org: '케이웨어', status: 'planned', screen: '/admin/integrations', note: '4차년도 실증' },
+
+  // ── 관리자 포털 (참고: 모비젠 DATA CATALOG) ──
+  { id: 'adm.usage', label: '데이터 활용 현황 — 접속자·조회·추출·요청 집계', task: 'ADM', status: 'planned', screen: '/admin/usage',
+    note: '조회·다운로드 기록을 남기지 않는다. 인기 데이터·사용 이력 추천도 같은 기록이 전제' },
+  { id: 'adm.logs', label: '이력 조회 — 로그인·상세조회·다운로드·요청', task: 'ADM', status: 'planned', screen: '/admin/usage', note: '계정·기록 저장소 필요' },
+  { id: 'adm.users', label: '사용자·권한·메뉴 권한 관리', task: 'ADM', status: 'planned', screen: '/admin/system', note: '인증이 먼저(K4)' },
+  { id: 'adm.dataPerm', label: '데이터 권한 조회 (공개 범위 적용)', task: 'ADM', status: 'planned', screen: '/admin/system',
+    note: 'visibility 값은 있으나 적용하는 권한 체계가 없다' },
+  { id: 'adm.mail', label: '메일 템플릿 (요청 처리·알림)', task: 'ADM', status: 'planned', screen: '/admin/system', note: '' },
+  { id: 'adm.fusion', label: '데이터 융합 관리', task: 'ADM', status: 'planned', screen: '/admin/quality', note: '참고 포털 기능. 데이터 합치기(C2) 결과를 저장·관리하는 자리' },
+  { id: 'adm.synonymReq', label: '동의어 삭제 요청 승인·반려', task: 'ADM', status: 'planned', screen: '/search/synonym', note: '동의어 사전이 먼저' },
+  { id: 'adm.board', label: '공지·FAQ·데이터 요청·활용 사례 관리', task: 'ADM', status: 'planned', screen: '/support/notice', note: '게시판 백엔드 없음' },
+  { id: 'search.advFilter', label: '상세 필터 — 조건 그룹(AND/OR)·추가 속성 필터', task: 'C1', status: 'planned', screen: '/search',
+    note: '참고 포털 기능. 지금은 단일 조건 필터' },
+  { id: 'detail.extract', label: '데이터 추출 — 파일·API로 내려받기', task: 'C5', status: 'partial', screen: '/catalog/:id',
+    note: 'JSON-LD·신뢰 패키지·OpenAPI는 있다. 아이템 원본(CSV) 단독 추출과 추출 이력은 없다' },
+
+
+  // ── 표준·확산·실증 ──
+  { id: 'exp.standard', label: '메타데이터 표준·사용성 테스트', task: 'EXP', org: 'CCCR', status: 'planned', screen: '/search/standard', note: '' },
+  { id: 'exp.pilot', label: '실증 서비스 (의료·방송 등)', task: 'EXP', org: 'SBSi·연세의료원', status: 'planned', screen: '/support/share',
+    note: '연세의료원 임상시험 환자 선정 테스트베드(4차년도)' },
+
+
+  // ── 웹 포털 기본 기능 ──
+  { id: 'web.mobileNav', label: '모바일 메뉴 (반응형 내비게이션)', task: 'WEB', status: 'ready', screen: '전체', note: '좁은 화면에서 햄버거 메뉴' },
+  { id: 'web.sitemap', label: '사이트맵', task: 'WEB', status: 'ready', screen: '/sitemap', note: '메뉴 구조에서 자동 생성' },
+  { id: 'web.title', label: '페이지별 브라우저 탭 제목', task: 'WEB', status: 'ready', screen: '전체', note: '' },
+  { id: 'web.share', label: '링크 복사·공유', task: 'WEB', status: 'ready', screen: '/catalog/:id', note: '검색 조건도 URL에 담겨 그대로 공유된다' },
+  { id: 'web.top', label: '맨 위로 이동', task: 'WEB', status: 'ready', screen: '전체', note: '' },
+  { id: 'web.notFound', label: '없는 페이지 안내 (404)', task: 'WEB', status: 'ready', screen: '전체', note: '' },
+  { id: 'web.terms', label: '이용약관', task: 'WEB', status: 'planned', screen: '/policy/terms', note: '법무 검토를 거친 문안이 필요하다 — 임의로 쓰지 않는다' },
+  { id: 'web.privacy', label: '개인정보처리방침', task: 'WEB', status: 'planned', screen: '/policy/privacy',
+    note: '수집하는 개인정보(계정·접속 기록)가 확정돼야 쓸 수 있다. 공공 포털은 필수 게시' },
+  { id: 'web.dataPolicy', label: '데이터 이용 정책·저작권 안내 (원천 약관)', task: 'WEB', status: 'partial', screen: '/policy/data',
+    note: '데이터셋마다 라이선스·이용 제한(rights)은 표시된다. 포털 전체 이용 정책 문안은 없다' },
+  { id: 'web.signup', label: '회원가입·비밀번호 찾기', task: 'WEB', status: 'planned', screen: '/login', note: '인증 체계(K4 OAuth2)가 먼저' },
+  { id: 'web.inquiry', label: '1:1 문의 (Q&A)', task: 'WEB', status: 'planned', screen: '/support/inquiry', note: '게시판·계정 필요' },
+  { id: 'web.apiKey', label: 'API 키 발급·개발자 센터', task: 'WEB', status: 'planned', screen: '/developer', note: 'OpenAPI 문서는 있다. 키 발급·쿼터는 C6 목표선' },
+  { id: 'web.notify', label: '알림 (요청 처리·데이터 갱신)', task: 'WEB', status: 'planned', screen: '전체', note: '계정·메일 템플릿 필요' },
+  { id: 'web.exportList', label: '목록 내려받기 (CSV)', task: 'WEB', status: 'ready', screen: '/datasets', note: '데이터셋 관리 목록을 CSV로' },
+  { id: 'web.a11y', label: '웹 접근성 (본문 바로가기·키보드 이동)', task: 'WEB', status: 'partial', screen: '전체',
+    note: '본문 바로가기를 넣었다. 공공 포털이면 KWCAG 2.2 인증 심사가 따로 필요' },
+  { id: 'web.i18n', label: '다국어 (영문)', task: 'WEB', status: 'planned', screen: '전체', note: '외부 포털 연합분은 영문 데이터다' },
+  { id: 'web.contact', label: '기관 정보·연락처', task: 'WEB', status: 'planned', screen: '전체', note: '푸터에 넣을 대표 연락처·주소 확정 필요' },
+
   // ── 공통 ─────────────────────────────────────────────────────────────
   { id: 'common.recent', label: '최근 본 데이터셋', task: 'D1', status: 'ready', screen: '/search', note: '이 브라우저에만 저장' },
   { id: 'common.auth', label: '로그인·권한', task: 'D1', status: 'planned', screen: '전체', note: '지금은 총괄 관리자 시점. 권한 체계는 케이웨어 연계' },
-  { id: 'common.board', label: '공지사항·문의사항', task: 'D2', status: 'planned', screen: '/board', note: '공지사항·FAQ·활용 사례 — 게시판 백엔드 없음' },
   { id: 'common.mypage', label: '마이페이지 (관심·내 등록)', task: 'D1', status: 'partial', screen: '/mypage', note: 'My Catalog — 최근 본·관심 데이터는 동작(이 브라우저 저장). 요청·리뷰·추출 내역은 계정이 먼저' },
 ]
 

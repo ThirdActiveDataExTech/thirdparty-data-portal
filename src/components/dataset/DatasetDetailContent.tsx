@@ -1,6 +1,8 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, Network, Code2, Heart } from 'lucide-react'
+import { Download, Network, Code2, Heart, Link2, BarChart3 } from 'lucide-react'
+import { toast } from 'sonner'
+import { PlannedButton, PlannedSection } from '@/components/common/NotReady'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -79,6 +81,15 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
               </a>
             </Button>
             <FavoriteButton dataset={dataset} />
+            <Button variant="ghost" size="sm" onClick={() => navigator.clipboard.writeText(window.location.href).then(
+              () => toast.success('링크를 복사했습니다'), () => toast.error('복사하지 못했습니다'))}>
+              <Link2 className="mr-1 h-3.5 w-3.5" />
+              링크 복사
+            </Button>
+            <PlannedButton feature="m6.vdap" variant="ghost">
+              <BarChart3 className="mr-1 h-3.5 w-3.5" />
+              분석 도구로 보내기
+            </PlannedButton>
           </div>
         )}
       </div>
@@ -90,6 +101,7 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
           <TabsTrigger value="relations">연관 데이터셋 ({rels})</TabsTrigger>
           <TabsTrigger value="features">데이터 특징</TabsTrigger>
           <TabsTrigger value="collection">수집 정보</TabsTrigger>
+          <TabsTrigger value="community">사용자 참여·품질</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4">
           <MetadataTab dataset={dataset} />
@@ -105,6 +117,21 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
         </TabsContent>
         <TabsContent value="collection" className="mt-4">
           <CollectionTab dataset={dataset} />
+        </TabsContent>
+        <TabsContent value="community" className="mt-4">
+          {/* 연구계획서 케이웨어 과업(④) — 사용자 기반 액티브 메타데이터·적합성 검증·공유.
+              참고 포털의 태그·사용자 리뷰·추천과 같은 자리다. 계정·권한이 먼저 필요하다 */}
+          <div className="grid gap-3 md:grid-cols-2">
+            <PlannedSection feature="k1.userMeta" />
+            <PlannedSection feature="k3.feedback" title="사용자 리뷰·추천" />
+            <PlannedSection feature="k3.suitability" />
+            <PlannedSection feature="k1.history" />
+            <PlannedSection feature="k3.share" />
+            <PlannedSection feature="k2.recommend" />
+            <PlannedSection feature="k4.virtual" />
+            <PlannedSection feature="m5.tamper" />
+            <PlannedSection feature="detail.extract" />
+          </div>
         </TabsContent>
       </Tabs>
     </div>

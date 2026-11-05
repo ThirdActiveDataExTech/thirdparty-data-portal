@@ -2,12 +2,14 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { usePortalStats } from '@/hooks/useDatasets'
+import { useNotReady } from '@/components/common/NotReady'
 
 const EXAMPLES = ['전기차 충전', '반도체', '패션 트렌드']
 
 export function HeroSection() {
   const navigate = useNavigate()
   const { data: stats } = usePortalStats()
+  const notReady = useNotReady()
   const [mode, setMode] = useState<'keyword' | 'natural'>('keyword')
   const [query, setQuery] = useState('')
 
@@ -66,7 +68,8 @@ export function HeroSection() {
               검색
             </button>
           </div>
-          <div className="flex flex-wrap gap-1.5 text-xs text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <button onClick={() => notReady('search.popular')} className="mr-1 underline decoration-dotted">인기 검색어?</button>
             {EXAMPLES.map((k) => (
               <button key={k} onClick={() => go(k)} className="rounded-full border px-2.5 py-1 hover:bg-secondary">
                 #{k}

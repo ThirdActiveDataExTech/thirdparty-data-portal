@@ -28,11 +28,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     path: '/admin',
     children: [
       { label: '수집 현황', path: '/admin/collection' },
+      { label: '수집 오류', path: '/admin/errors' },
       { label: '관계 검토', path: '/admin/review' },
       { label: '검색 평가', path: '/admin/labeling' },
       { label: '파이프라인', path: '/admin/pipelines' },
       { label: '연계 관리', path: '/admin/integrations' },
       { label: '품질·배포', path: '/admin/quality' },
+      { label: '활용 현황', path: '/admin/usage' },
+      { label: '시스템 관리', path: '/admin/system' },
     ],
   },
   {
@@ -42,6 +45,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
       { label: '공지사항', path: '/support/notice' },
       { label: 'FAQ', path: '/support/help' },
       { label: '데이터 요청', path: '/support/request' },
+      { label: '1:1 문의', path: '/support/inquiry' },
       { label: '활용 사례', path: '/support/share' },
     ],
   },

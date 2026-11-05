@@ -13,6 +13,7 @@ import { useConditionSearch, useItemSearch, useNaturalLanguageSearch } from '@/h
 import { useRecentlyViewed } from '@/hooks/useRecentlyViewed'
 import type { ItemSource } from '@/services/searchService'
 import { DATA_TYPE_LABEL, toDataType } from '@/types/dataset'
+import { PlannedButton } from '@/components/common/NotReady'
 
 type Mode = 'keyword' | 'natural' | 'content'
 
@@ -88,6 +89,12 @@ export function SearchPage() {
           </TabsList>
         </Tabs>
 
+        <div className="flex flex-wrap gap-1.5">
+          <PlannedButton feature="w1.catalog" variant="secondary">정형 데이터 (data.go.kr·KOSIS)</PlannedButton>
+          <PlannedButton feature="w1.attr" variant="secondary">현황 메타데이터 17종 필터</PlannedButton>
+          <PlannedButton feature="search.autocomplete" variant="secondary">자동완성</PlannedButton>
+          <PlannedButton feature="w1.mlCatalog" variant="secondary">ML 카탈로그</PlannedButton>
+        </div>
         <p className="text-xs text-muted-foreground">
           {mode === 'keyword' && '데이터셋의 제목·설명·키워드에서 찾습니다. 왼쪽 필터를 함께 쓸 수 있습니다.'}
           {mode === 'natural' && '문장의 의미와 형태소 키워드를 함께 봅니다(하이브리드 검색). 결과는 관련도 순입니다.'}
@@ -122,7 +129,12 @@ export function SearchPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-muted-foreground mr-1">예시</span>
+          <PlannedButton feature="search.advFilter" variant="ghost">상세 필터 (조건 그룹)</PlannedButton>
+          <PlannedButton feature="search.synonym" variant="ghost">동의어 확장</PlannedButton>
+          <PlannedButton feature="w1.groupResults" variant="ghost">관계로 묶어 보기</PlannedButton>
+          <PlannedButton feature="search.fieldWeight" variant="ghost">필드 가중치</PlannedButton>
+          <PlannedButton feature="search.saved" variant="ghost">검색 조건 저장</PlannedButton>
+          <span className="text-xs text-muted-foreground mx-1">예시</span>
           {EXAMPLES[mode].map((k) => (
             <Badge
               key={k}
