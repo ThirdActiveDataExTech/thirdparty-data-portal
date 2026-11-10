@@ -64,6 +64,9 @@ export const router = createBrowserRouter([
       { path: 'sitemap', element: <SitemapPage /> },
       { path: 'datasets/*', element: <LegacyDatasetsRedirect /> },
       { path: 'mypage', element: <MyCatalogPage /> },
+      // 사용자 데이터 등록 — 관리자 등록과 같은 화면, 등록자(owner)가 나로 남는다(src/api/my.py)
+      { path: 'my/register', element: <Navigate to="/my/register/video" replace /> },
+      { path: 'my/register/:source', element: <DatasetRegisterPage mode="user" /> },
       { path: 'roadmap', element: <RoadmapPage /> },
       { path: '*', element: <ComingSoonPage title="페이지를 찾을 수 없습니다" /> },
     ],

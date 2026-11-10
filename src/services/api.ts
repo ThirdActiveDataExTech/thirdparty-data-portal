@@ -39,14 +39,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return res.json() as Promise<T>
 }
 
-export function apiGet<T>(path: string, params?: Params): Promise<T> {
-  return request<T>(path + toQuery(params))
+export function apiGet<T>(path: string, params?: Params, headers?: Record<string, string>): Promise<T> {
+  return request<T>(path + toQuery(params), headers ? { headers } : undefined)
 }
 
-export function apiPost<T>(path: string, body: unknown): Promise<T> {
+export function apiPost<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
   return request<T>(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...headers },
+    body: JSON.stringify(body),
+  })
+}
+
+export function apiPut<T>(path: string, body: unknown, headers?: Record<string, string>): Promise<T> {
+  return request<T>(path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...headers },
     body: JSON.stringify(body),
   })
 }

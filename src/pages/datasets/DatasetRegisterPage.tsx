@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { CheckCircle2, AlertTriangle, Loader2, XCircle } from 'lucide-react'
+import { CheckCircle2, AlertTriangle, Loader2, XCircle, Sparkles } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { CollectionFormField as Field } from '@/components/dataset/CollectionFormField'
@@ -14,6 +14,9 @@ import {
   type RegisterSourceType,
 } from '@/services/datasetService'
 import { ApiError } from '@/services/api'
+import { useDemoUser } from '@/hooks/useDemoUser'
+import { checkMyRegistration, registerMyDataset, suggestCategory, type Suggestion } from '@/services/myService'
+import { useQueryClient } from '@tanstack/react-query'
 
 // 비정형 데이터셋 등록 — 원천 5종을 한 화면으로.
 // 입력 명세: metadata-ingestion docs/api/01_Dataset_Registration_Scenario.md
@@ -23,6 +26,11 @@ import { ApiError } from '@/services/api'
 //    기존 데이터셋을 찾는다(목업은 0.7초 뒤 무조건 통과)
 //  - 등록이 진짜다. DB에 들어가고 status=pending이 된다(목업은 콘솔에 키를 찍고 끝)
 //  - 수집 주기는 백엔드가 지원하는 P{n}D만 받는다(목업은 cron 문자열 — 받을 곳이 없었다)
+//
+// mode='user'(포털 사용자 등록, /my/register/:source)는 같은 화면에 두 가지가 더 붙는다
+//  - 분류 추천 상위 5를 보고 고르거나 건너뛴다(ADR-020 — 자동으로 붙이지 않는다)
+//  - 공개 범위 안내 + 원천 약관상 외부 반출 불가 안내(결정 7)
+//  등록은 /v1/my/datasets로 가서 dataset_origin='user', owner_id=시제품 사용자가 된다.
 
 const SOURCE: Record<RegisterSourceType, { title: string; subjectLabel: string; subjectHint: string; creds: [string, string][] }> = {
   video: {
@@ -61,12 +69,26 @@ const PERIODS: [string, string][] = [['P1D', '매일'], ['P3D', '3일마다'], [
 
 const split = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean)
 
-export function DatasetRegisterPage() {
+const VIS_HELP: Record<'ORG' | 'PUBLIC' | 'PRIVATE', string> = {
+  ORG: '같은 기관 사용자에게만 보입니다',
+  PUBLIC: '포털의 모든 사용자에게 보입니다',
+  PRIVATE: '나만 봅니다. 검색·목록에 나오지 않고 My Catalog에서만 보입니다',
+}
+
+export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user' }) {
   const { source = 'video' } = useParams<{ source: RegisterSourceType }>()
   const st = (source in SOURCE ? source : 'video') as RegisterSourceType
   const meta = SOURCE[st]
   const navigate = useNavigate()
   const register = useRegisterDataset()
+  const isUser = mode === 'user'
+  const { user } = useDemoUser()
+  const qc = useQueryClient()
+  const [userPending, setUserPending] = useState(false)
+  const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null)
+  const [suggestSig, setSuggestSig] = useState('')
+  const [suggesting, setSuggesting] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -108,7 +130,7 @@ export function DatasetRegisterPage() {
   async function onCheck() {
     setChecking(true)
     try {
-      const r = await checkRegistration(input)
+      const r = isUser ? await checkMyRegistration(user, input) : await checkRegistration(input)
       setCheck(r)
       setCheckedSig(signature)
       setAllowDup(false)
@@ -120,9 +142,46 @@ export function DatasetRegisterPage() {
     }
   }
 
+  // 추천은 제목·설명·키워드로 계산한다. 셋이 바뀌면 이전 추천은 무효
+  const textSig = JSON.stringify([title.trim(), description.trim(), input.keywords])
+  async function onSuggest() {
+    if (!title.trim() && !description.trim()) return toast.error('제목이나 설명을 먼저 넣어 주세요')
+    setSuggesting(true)
+    try {
+      const r = await suggestCategory(user, { title: title.trim(), description: description.trim(), keywords: input.keywords ?? [] })
+      setSuggestions(r.suggestions)
+      setSuggestSig(textSig)
+      setPicked((p) => p.filter((c) => r.suggestions.some((s) => s.category === c)))
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setSuggesting(false)
+    }
+  }
+  const togglePick = (c: string) =>
+    setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : p.length >= 3 ? p : [...p, c]))
+
+  async function onRegisterUser() {
+    setUserPending(true)
+    try {
+      const r = await registerMyDataset(user, {
+        ...input, allow_duplicate: allowDup,
+        category: picked, shown_suggestions: picked.length ? suggestions ?? [] : undefined,
+      })
+      qc.invalidateQueries({ queryKey: ['my-datasets'] })
+      toast.success(`등록했습니다. 첫 수집 전(대기)입니다${r.category.length ? '' : ' — 분류는 My Catalog에서 정할 수 있습니다'}`)
+      navigate('/mypage')
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : String(e))
+    } finally {
+      setUserPending(false)
+    }
+  }
+
   function onRegister() {
     if (!title.trim() || !description.trim()) return toast.error('제목과 설명은 필수입니다')
     if (!input.keywords?.length) return toast.error('키워드를 1개 이상 넣어 주세요 — 비우면 키워드 검색·관계에서 빠집니다')
+    if (isUser) return void onRegisterUser()
     register.mutate(
       { ...input, allow_duplicate: allowDup },
       {
@@ -136,15 +195,28 @@ export function DatasetRegisterPage() {
   }
 
   const needsDupAck = !!check?.duplicates.length && checkValid
-  const canRegister = checkValid && (!needsDupAck || allowDup) && !register.isPending
+  const busy = register.isPending || userPending
+  const canRegister = checkValid && (!needsDupAck || allowDup) && !busy
 
   return (
     <div className="container max-w-3xl space-y-8 py-8">
       <div>
         <h1 className="text-xl font-bold">{meta.title} 데이터셋 등록</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          등록하면 수집 대기(pending) 상태가 됩니다. 실제 수집은 등록 뒤 상세 화면의 "지금 수집" 또는 스케줄러가 합니다.
+          {isUser
+            ? <>등록하면 수집 대기 상태가 되고, 수집 주기에 맞춰 자동으로 모읍니다. 진행 상황은 My Catalog의 "내가 등록한 데이터"에서 봅니다. 등록자: <code>{user}</code> (시제품 사용자)</>
+            : '등록하면 수집 대기(pending) 상태가 됩니다. 실제 수집은 등록 뒤 상세 화면의 "지금 수집" 또는 스케줄러가 합니다.'}
         </p>
+        {isUser && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {(Object.keys(SOURCE) as RegisterSourceType[]).map((k) => (
+              <Link key={k} to={`/my/register/${k}`}
+                className={`rounded-full border px-3 py-1 text-xs ${k === st ? 'border-primary bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}>
+                {SOURCE[k].title}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       <section className="space-y-4 rounded-md border p-5">
@@ -174,9 +246,49 @@ export function DatasetRegisterPage() {
               <option value="PUBLIC">전체 공개</option>
               <option value="PRIVATE">비공개</option>
             </select>
+            {isUser && <p className="mt-1 text-xs text-muted-foreground">{VIS_HELP[visibility]}</p>}
           </Field>
         </div>
+        {isUser && (
+          <p className="flex items-start gap-1.5 rounded-md bg-amber-50 p-3 text-xs text-amber-900">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            {st === 'video' ? 'YouTube 약관상 제3자 제공은 Google 사전 승인이 필요합니다.' : '네이버 약관상 외부 배포·상업적 재판매가 금지됩니다.'}{' '}
+            전체 공개로 두어도 포털 안에서 보는 것까지이고, 외부 저장소(HuggingFace 등)·외부 LLM으로 내보낼 수는 없습니다.
+          </p>
+        )}
       </section>
+
+      {isUser && (
+        <section className="space-y-3 rounded-md border p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">분류 (선택)</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                제목·설명·키워드로 추천합니다. 추천일 뿐이라 맞는 것이 없으면 건너뛰세요 — 틀린 분류는 빈 분류보다 나쁩니다.
+                최대 3개, 먼저 고른 것이 대표입니다. 첫 수집 뒤 수집된 내용으로 추천을 다시 계산해 알려 드립니다.
+              </p>
+            </div>
+            <Button type="button" variant="outline" size="sm" onClick={onSuggest} disabled={suggesting}>
+              {suggesting ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Sparkles className="mr-1.5 h-4 w-4" />}
+              {suggestions ? '다시 추천' : '추천 보기'}
+            </Button>
+          </div>
+          {suggestions && suggestSig !== textSig && <p className="text-xs text-amber-700">제목·설명·키워드가 바뀌었습니다. 다시 추천을 받아 보세요</p>}
+          {suggestions && (suggestions.length ? (
+            <div className="space-y-1.5">
+              {suggestions.map((sg) => (
+                <label key={sg.category} className="flex cursor-pointer items-center gap-3 text-sm">
+                  <input type="checkbox" checked={picked.includes(sg.category)} onChange={() => togglePick(sg.category)} />
+                  <span className="w-5 text-xs text-muted-foreground">{sg.rank}</span>
+                  <span>{sg.category}</span>
+                  {picked[0] === sg.category && <span className="text-[10px] text-primary">대표</span>}
+                </label>
+              ))}
+            </div>
+          ) : <p className="text-sm text-muted-foreground">추천할 분류가 없습니다. 건너뛰어도 됩니다.</p>)}
+          <p className="text-xs text-muted-foreground">{picked.length ? `고른 분류: ${picked.join(', ')}` : '고르지 않으면 분류 없이 등록됩니다.'}</p>
+        </section>
+      )}
 
       <section className="space-y-4 rounded-md border p-5">
         <h2 className="font-semibold">수집 대상</h2>
@@ -215,9 +327,9 @@ export function DatasetRegisterPage() {
       </section>
 
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={() => navigate('/admin/datasets/new/unstructured')}>취소</Button>
+        <Button variant="outline" onClick={() => navigate(isUser ? '/mypage' : '/admin/datasets/new/unstructured')}>취소</Button>
         <Button onClick={onRegister} disabled={!canRegister}>
-          {register.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+          {busy && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
           등록
         </Button>
       </div>

@@ -176,6 +176,14 @@ export function getDatasetItems(datasetId: string, limit = 20) {
   return apiGet<ItemsPreview>(`/v1/console/datasets/${enc(datasetId)}/items`, { limit })
 }
 
+export interface ErrorCause {
+  kind: string
+  label: string
+  admin_action: string
+  user_message: string
+  user_action: boolean
+}
+
 export interface CollectionStatus {
   registry: {
     status: string
@@ -184,6 +192,8 @@ export interface CollectionStatus {
     last_collected_at: string | null
     next_collect_at: string | null
     last_error: string | null
+    /** 실패 원인 분류(src/common/error_kind.py) — status가 error일 때만 */
+    cause: ErrorCause | null
     pg_meta_table: string | null
     s3_raw_prefix: string | null
   } | null

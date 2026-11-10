@@ -4,8 +4,12 @@ import { useRecentlyViewed } from '@/hooks/useRecentlyViewed'
 import { useFavorites } from '@/hooks/useFavorites'
 import { DATA_TYPE_LABEL, toDataType } from '@/types/dataset'
 import { PlannedSection } from '@/components/common/NotReady'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { MyDatasetsPanel } from '@/pages/my/MyDatasetsPanel'
 
-// My Catalog (참고: 모비젠 DATA CATALOG) — 계정이 없어서 최근 본·관심 데이터는 이 브라우저에 저장된다.
+// My Catalog (참고: 모비젠 DATA CATALOG)
+//  - 내가 등록한 데이터: 서버(/v1/my) — 수집 현황·실패 안내·분류 확정. 사용자는 시제품 사용자(로그인 전)
+//  - 최근 본·관심 데이터: 계정이 없어서 이 브라우저에 저장된다.
 export function MyCatalogPage() {
   const recent = useRecentlyViewed()
   const fav = useFavorites()
@@ -13,12 +17,24 @@ export function MyCatalogPage() {
     <div className="container max-w-6xl space-y-6 py-8">
       <div>
         <h1 className="text-xl font-bold">My Catalog</h1>
-        <p className="mt-1 text-sm text-muted-foreground">최근 본 데이터와 관심 데이터는 로그인이 없어 이 브라우저에만 저장됩니다.</p>
+        <p className="mt-1 text-sm text-muted-foreground">내가 등록한 데이터의 수집 현황과 분류, 최근 본·관심 데이터를 봅니다.</p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        <List title="최근 본 데이터" icon={<History className="h-4 w-4" />} items={recent.items} onClear={recent.clear} empty="최근에 본 데이터셋이 없습니다." />
-        <List title="관심 데이터" icon={<Heart className="h-4 w-4" />} items={fav.items} empty="상세 화면의 ♡ 관심 버튼으로 담을 수 있습니다." />
-      </div>
+      <Tabs defaultValue="mine">
+        <TabsList>
+          <TabsTrigger value="mine">내가 등록한 데이터</TabsTrigger>
+          <TabsTrigger value="viewed">최근 본·관심 데이터</TabsTrigger>
+        </TabsList>
+        <TabsContent value="mine" className="mt-4">
+          <MyDatasetsPanel />
+        </TabsContent>
+        <TabsContent value="viewed" className="mt-4 space-y-6">
+          <p className="text-xs text-muted-foreground">최근 본 데이터와 관심 데이터는 로그인이 없어 이 브라우저에만 저장됩니다.</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <List title="최근 본 데이터" icon={<History className="h-4 w-4" />} items={recent.items} onClear={recent.clear} empty="최근에 본 데이터셋이 없습니다." />
+            <List title="관심 데이터" icon={<Heart className="h-4 w-4" />} items={fav.items} empty="상세 화면의 ♡ 관심 버튼으로 담을 수 있습니다." />
+          </div>
+        </TabsContent>
+      </Tabs>
       <div className="grid gap-3 md:grid-cols-3">
         <PlannedSection feature="my.requests" />
         <PlannedSection feature="my.reviews" />

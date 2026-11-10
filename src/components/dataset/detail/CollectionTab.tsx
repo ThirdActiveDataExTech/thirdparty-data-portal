@@ -42,7 +42,14 @@ export function CollectionTab({ dataset, manage = false }: { dataset: Dataset; m
             <KV k="다음 예정" v={t(reg.next_collect_at)} />
             <KV k="아이템 / 누적 행" v={`${reg.item_count?.toLocaleString() ?? '—'} / ${reg.row_count?.toLocaleString() ?? '—'}`} />
             <KV k="원본 저장 위치" v={<code className="text-xs">{reg.s3_raw_prefix ?? '—'}</code>} />
-            {reg.last_error && <KV k="마지막 오류" v={<span className="text-destructive">{reg.last_error}</span>} />}
+            {reg.cause && (
+              <KV k="실패 원인" v={<span className="text-destructive">
+                <b>{reg.cause.label}</b> — {manage ? reg.cause.admin_action : reg.cause.user_message}
+                {reg.next_collect_at && <span className="text-muted-foreground"> · 다음 재시도 {t(reg.next_collect_at)}</span>}
+              </span>} />
+            )}
+            {/* 원문 오류는 내부 주소·호스트가 섞일 수 있어 관리자 페이지에서만 보인다 */}
+            {manage && reg.last_error && <KV k="마지막 오류(원문)" v={<span className="text-xs text-destructive">{reg.last_error}</span>} />}
           </div>
         )}
       </section>

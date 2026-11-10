@@ -31,12 +31,16 @@ export async function uploadStructured(metadata: File, files: File[], note: stri
   return body as { draft_id: number; status: string; raw_storage_key: string; files: number; note: string }
 }
 
+import type { ErrorCause } from '@/services/datasetService'
+
 interface Org { dataset_id: string; title: string | null; publisher: string | null; source: string | null; source_type: string | null; dataset_origin: string | null; party: string }
 export interface ErrorsResponse {
   days: number
   counts: { failed_runs: number; in_error: number; overdue: number; failed_drafts: number }
-  failed_runs: (Org & { prov_id: number; activity_type: string; triggered_by: string | null; started_at: string; status: string; error_message: string | null })[]
-  in_error: (Org & { status: string; last_error: string | null; last_collected_at: string | null; next_collect_at: string | null })[]
+  failed_runs: (Org & { prov_id: number; activity_type: string; triggered_by: string | null; started_at: string; status: string; error_message: string | null; cause: ErrorCause | null })[]
+  in_error: (Org & { status: string; last_error: string | null; last_collected_at: string | null; next_collect_at: string | null; cause: ErrorCause | null })[]
+  /** 실패한 실행의 원인별 건수 */
+  failed_by_cause: Record<string, number>
   overdue: (Org & { status: string; next_collect_at: string; last_collected_at: string | null; hours_late: number })[]
   failed_drafts: { id: number; source: string; status: string; title: string | null; created_at: string; error: string | null }[]
 }

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
+import type { ErrorCause } from '@/services/datasetService'
 import { getErrors } from '@/services/structuredService'
 import { sourceTypeLabel } from '@/lib/searchFilterOptions'
 import { PageHead, Panel, ts } from '@/pages/admin/AdminParts'
@@ -43,21 +44,31 @@ export function ErrorsPage() {
             ))}
           </div>
 
+          {Object.keys(data.failed_by_cause).length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-xs text-muted-foreground">실패 원인별</span>
+              {Object.entries(data.failed_by_cause).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+                <Badge key={k} variant="outline">{k} {n}</Badge>
+              ))}
+            </div>
+          )}
+
           {data.counts.overdue > 0 && (
             <p className="flex items-start gap-2 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              수집 예정을 넘긴 데이터셋이 {data.counts.overdue}개입니다. 자동 주기 수집(스케줄러)이 아직 등록되지 않았습니다 — 상세에서 "지금 수집"으로 돌릴 수 있습니다.
+              수집 예정을 넘긴 데이터셋이 {data.counts.overdue}개입니다. 스케줄러가 멈춰 있거나(일시정지) 대기열이 밀린 것입니다 — 상세에서 "지금 수집"으로 돌릴 수 있습니다.
             </p>
           )}
 
           <Panel title={`실패한 실행 (${f(data.failed_runs).length})`} desc="dcat_provenance — 상태가 success가 아닌 것">
-            <Table head={['시작', '데이터셋', '기관·유형', '작업', '실행자', '상태', '오류']} rows={f(data.failed_runs).map((r) => [
-              ts(r.started_at), name(r), orgCell(r), r.activity_type, r.triggered_by ?? '—',
-              <Badge key="s" variant="outline">{r.status}</Badge>, <span key="e" className="text-xs text-destructive">{r.error_message?.slice(0, 160) ?? '—'}</span>])} />
+            <Table head={['시작', '데이터셋', '기관·유형', '실행자', '원인 · 조치', '오류(원문)']} rows={f(data.failed_runs).map((r) => [
+              ts(r.started_at), name(r), orgCell(r), r.triggered_by ?? '—',
+              <Cause key="c" c={r.cause} />, <span key="e" className="text-xs text-destructive">{r.error_message?.slice(0, 160) ?? '—'}</span>])} />
           </Panel>
           <Panel title={`오류 상태 데이터셋 (${f(data.in_error).length})`} desc="data_registry.status = error — 마지막 수집이 실패한 채 멈춰 있다">
-            <Table head={['데이터셋', '기관·유형', '마지막 성공', '다음 예정', '오류']} rows={f(data.in_error).map((r) => [
-              name(r), orgCell(r), ts(r.last_collected_at), ts(r.next_collect_at), <span key="e" className="text-xs text-destructive">{r.last_error?.slice(0, 160)}</span>])} />
+            <Table head={['데이터셋', '기관·유형', '마지막 성공', '다음 재시도', '원인 · 조치', '오류(원문)']} rows={f(data.in_error).map((r) => [
+              name(r), orgCell(r), ts(r.last_collected_at), ts(r.next_collect_at), <Cause key="c" c={r.cause} />,
+              <span key="e" className="text-xs text-destructive">{r.last_error?.slice(0, 160)}</span>])} />
           </Panel>
           <Panel title={`수집 지연 (${f(data.overdue).length})`} desc="예정 시각이 1시간 넘게 지났는데 돌지 않은 것">
             <Table head={['데이터셋', '기관·유형', '예정', '지연', '마지막 수집']} rows={f(data.overdue).map((r) => [
@@ -69,6 +80,17 @@ export function ErrorsPage() {
           </Panel>
         </>
       )}
+    </div>
+  )
+}
+
+/** 원인 분류(src/common/error_kind.py) — 사용자가 고칠 일(키 문제)은 빨갛게 */
+function Cause({ c }: { c: ErrorCause | null }) {
+  if (!c) return <span className="text-xs text-muted-foreground">—</span>
+  return (
+    <div className="min-w-40 text-xs">
+      <Badge variant="outline" className={c.user_action ? 'border-red-300 text-red-700' : c.kind === 'unknown' ? 'border-amber-300 text-amber-800' : ''}>{c.label}</Badge>
+      <p className="mt-1 text-muted-foreground">{c.admin_action}</p>
     </div>
   )
 }

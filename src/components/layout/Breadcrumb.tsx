@@ -16,6 +16,8 @@ export const LABELS: Record<string, string> = {
   notices: '공지사항',
   inquiries: '문의사항',
   mypage: 'My Catalog',
+  my: 'My Catalog',
+  register: '데이터 등록',
   support: '고객 지원',
   help: 'FAQ',
   request: '데이터 요청',
