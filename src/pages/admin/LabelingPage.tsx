@@ -67,7 +67,8 @@ function downloadPool(d: LabelingData) {
   const blob = new Blob([JSON.stringify(pool, null, 2)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `pool_for_labeling_${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}.json`
+  // 숫자만 남긴다(YYYYMMDDHHmm). 대괄호 정규식은 Tailwind가 클래스로 오인해 깨진 CSS를 만든다
+  a.download = `pool_for_labeling_${new Date().toISOString().slice(0, 16).replace(/\D/g, '')}.json`
   a.click()
   URL.revokeObjectURL(a.href)
 }
