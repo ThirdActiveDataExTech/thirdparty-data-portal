@@ -75,7 +75,7 @@ spec:
       containers:
         - name: nginx
           # 서버에서 빌드한 태그로 교체 (예: 64e8f03-20261110)
-          image: registry.example.com/thirdparty/portal-mockup:7fc068c-20261110
+          image: registry.example.com/thirdparty/portal-mockup:4e72ed6-20261110
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
