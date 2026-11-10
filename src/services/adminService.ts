@@ -57,13 +57,37 @@ export const getReview = (status = 'PENDING', limit = 200) =>
 export const decideRelation = (id: number, action: 'APPROVED' | 'REJECTED' | 'PENDING') =>
   apiPost<{ id: number; status: string }>('/v1/console/review/relations', { id, action })
 
+/** 채점 후보. 맥락 필드(채널·요약 등)는 DB에서 덧붙인 것이라 없을 수 있다 */
+export interface LabelCandidate {
+  doc_id: string
+  title: string
+  grade: number | null
+  channel?: string | null
+  published_at?: string | null
+  duration_seconds?: number | null
+  snippet?: string | null
+  snippet_source?: 'ai_summary' | 'description' | null
+  keywords?: string[]
+  has_transcript?: boolean
+  removed?: boolean
+  thumbnail_url?: string | null
+  url?: string | null
+}
 export interface LabelQuery {
   query_id: string
   query: string
-  candidates: { doc_id: string; title: string; grade: number | null }[]
+  candidates: LabelCandidate[]
 }
-export const getLabeling = () =>
-  apiGet<{ file: string; progress: { total: number; done: number }; queries: LabelQuery[] }>('/v1/console/labeling')
+/** 채점 결과 파일 위치. persistent=false면 서버가 다시 뜰 때 사라질 수 있다 */
+export interface LabelStorage { path: string; writable: boolean; persistent: boolean; reason: 'env' | 'pod' | 'local' }
+export interface LabelingData {
+  file: string
+  progress: { total: number; done: number }
+  queries: LabelQuery[]
+  storage?: LabelStorage
+  context_error?: string | null
+}
+export const getLabeling = () => apiGet<LabelingData>('/v1/console/labeling')
 export const saveLabel = (query_id: string, doc_id: string, grade: number | null) =>
   apiPost<{ progress: { total: number; done: number } }>('/v1/console/labeling', { query_id, doc_id, grade })
 
