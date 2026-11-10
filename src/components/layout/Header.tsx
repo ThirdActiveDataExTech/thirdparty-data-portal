@@ -29,6 +29,19 @@ export function Header() {
         </Link>
 
         <nav className="hidden lg:flex items-center gap-0.5 h-full">
+          {/* 홈 — `end`: 메인(/)에 있을 때만 강조한다(없으면 모든 경로에서 켜진다) */}
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) =>
+              cn(
+                'flex h-9 items-center rounded-full px-3.5 text-[15px] font-medium text-foreground/70 transition-colors hover:bg-secondary hover:text-foreground',
+                isActive && 'bg-primary/[0.08] text-primary font-semibold hover:bg-primary/10 hover:text-primary',
+              )
+            }
+          >
+            홈
+          </NavLink>
           {NAV_ITEMS.map((item) => {
             const to = item.children?.length ? item.children[0].path : item.path
             const parentActive = activeParent?.path === item.path
@@ -99,6 +112,9 @@ export function Header() {
       {mobileOpen && (
         <nav className="lg:hidden border-t bg-background" aria-label="모바일 메뉴">
           <div className="container max-h-[70vh] overflow-auto py-3">
+            <div className="border-b py-2">
+              <Link to="/" className="block py-1 font-medium">홈</Link>
+            </div>
             {NAV_ITEMS.map((item) => (
               <div key={item.path} className="border-b py-2 last:border-0">
                 <Link to={item.children?.[0].path ?? item.path} className="block py-1 font-medium">{item.label}</Link>

@@ -1,0 +1,13 @@
+# 미리 빌드한 dist/를 nginx로 서빙하는 이미지 — 서버에 node 기반 이미지가 없어 빌드는 로컬에서 한다.
+#
+#   (로컬)  npm run build && tar czf /tmp/portal-dist.tgz dist deploy/Dockerfile.static
+#   (서버)  tar xzf portal-dist.tgz && sudo podman build --pull=never --format docker \
+#             -f deploy/Dockerfile.static -t registry.example.com/thirdparty/portal-mockup:<태그> .
+#
+# 사내 정책: Docker Hub 이미지는 registry.example.com/hub 경유, latest 금지, 원본 주소는 주석으로 남긴다.
+# image: nginx:1.27-alpine
+FROM registry.example.com/hub/nginx:1.27-alpine
+COPY dist /usr/share/nginx/html
+# nginx 설정은 ConfigMap으로 마운트한다(deploy/manifest-real-api.yaml)
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

@@ -59,8 +59,8 @@ function FooterCol({ title, links }: { title: string; links: [string, string][] 
         {links.map(([label, to]) => (
           <li key={to}>
             {to === '/docs' ? (
-              // FastAPI 문서는 포털 바깥(백엔드)이다
-              <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer" className={cls}>
+              // FastAPI 문서 — 개발 서버(vite)와 배포 nginx가 모두 /docs를 API로 넘긴다
+              <a href="/docs" target="_blank" rel="noreferrer" className={cls}>
                 {label}
               </a>
             ) : (

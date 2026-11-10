@@ -56,9 +56,11 @@ export function LoginPage() {
     setError(null)
     try {
       // 한/영 전환을 잊고 친 아이디·비밀번호도 누른 영문 키로 바꿔 보낸다(계정은 영문뿐이다)
-      const u = await login(toKeys(username.trim()), toKeys(password))
+      await login(toKeys(username.trim()), toKeys(password))
       setPassword('')
-      navigate(params.get('next') ? next : u.role === 'admin' ? '/admin' : '/mypage', { replace: true })
+      // 다른 화면에서 로그인하러 왔으면(next) 그 화면으로, 아니면 홈으로 돌아간다.
+      // 관리자 페이지·My Catalog는 상단 메뉴에서 들어간다.
+      navigate(params.get('next') ? next : '/', { replace: true })
     } catch (err) {
       setError(failMessage(err))
       setPassword('')

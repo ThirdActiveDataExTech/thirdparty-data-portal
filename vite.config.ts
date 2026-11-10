@@ -17,11 +17,15 @@ export default defineConfig({
   server: {
     proxy: {
       '/v1': { target: API_TARGET, changeOrigin: true },
+      '/docs': { target: API_TARGET, changeOrigin: true },
+      '/openapi.json': { target: API_TARGET, changeOrigin: true },
     },
   },
   preview: {
     proxy: {
       '/v1': { target: API_TARGET, changeOrigin: true },
+      '/docs': { target: API_TARGET, changeOrigin: true },
+      '/openapi.json': { target: API_TARGET, changeOrigin: true },
     },
   },
 })

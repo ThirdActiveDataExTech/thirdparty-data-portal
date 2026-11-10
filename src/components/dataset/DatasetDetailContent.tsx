@@ -87,7 +87,7 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
               </Link>
             </Button>
             <Button variant="ghost" size="sm" asChild>
-              <a href="http://127.0.0.1:8000/docs" target="_blank" rel="noreferrer">
+              <a href="/docs" target="_blank" rel="noreferrer">
                 <Code2 className="mr-1 h-3.5 w-3.5" />
                 API
               </a>
