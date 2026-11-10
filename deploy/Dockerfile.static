@@ -2,11 +2,17 @@
 #
 #   (로컬)  npm run build && tar czf /tmp/portal-dist.tgz dist deploy/Dockerfile.static
 #   (서버)  tar xzf portal-dist.tgz && sudo podman build --pull=never --format docker \
-#             -f deploy/Dockerfile.static -t registry.example.com/thirdparty/portal-mockup:<태그> .
+#             [--build-arg BASE=…] -f deploy/Dockerfile.static -t registry.example.com/thirdparty/portal-mockup:<태그> .
 #
 # 사내 정책: Docker Hub 이미지는 registry.example.com/hub 경유, latest 금지, 원본 주소는 주석으로 남긴다.
+# 기반 이미지: nginx:1.27-alpine. 레지스트리 관리자 계정이 없어 hub 경유 이미지를 받을 수 없을 때는
+# 서버에 이미 있는 기존 포털 이미지(같은 nginx:1.27-alpine 기반)를 BASE로 넘겨 쓴다:
+#   --build-arg BASE=registry.example.com/thirdparty/portal-mockup:a6cae16-20260722
 # image: nginx:1.27-alpine
-FROM registry.example.com/hub/nginx:1.27-alpine
+ARG BASE=registry.example.com/hub/nginx:1.27-alpine
+FROM ${BASE}
+# 기반이 기존 포털 이미지일 때 남은 정적 파일을 지우고 새 빌드만 넣는다
+RUN rm -rf /usr/share/nginx/html/*
 COPY dist /usr/share/nginx/html
 # nginx 설정은 ConfigMap으로 마운트한다(deploy/manifest-real-api.yaml)
 EXPOSE 80
