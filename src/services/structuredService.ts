@@ -1,5 +1,5 @@
 // 정형 1st party 업로드 + 전 기관 수집 오류 (src/api/structured.py)
-import { ApiError, apiDelete, apiGet } from '@/services/api'
+import { apiDelete, apiGet, apiUpload } from '@/services/api'
 
 export interface UploadRow {
   id: number
@@ -25,10 +25,8 @@ export async function uploadStructured(metadata: File, files: File[], note: stri
   fd.append('metadata', metadata)
   files.forEach((f) => fd.append('files', f))
   fd.append('note', note)
-  const res = await fetch('/v1/console/structured/uploads', { method: 'POST', body: fd })
-  const body = await res.json().catch(() => ({}))
-  if (!res.ok) throw new ApiError(res.status, typeof body.detail === 'string' ? body.detail : res.statusText)
-  return body as { draft_id: number; status: string; raw_storage_key: string; files: number; note: string }
+  return apiUpload<{ draft_id: number; status: string; raw_storage_key: string; files: number; note: string }>(
+    '/v1/console/structured/uploads', fd)
 }
 
 import type { ErrorCause } from '@/services/datasetService'

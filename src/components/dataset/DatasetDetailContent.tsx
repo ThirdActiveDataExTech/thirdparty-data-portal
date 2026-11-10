@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DATA_TYPE_LABEL } from '@/types/dataset'
 import type { Dataset } from '@/types/dataset'
 import { jsonldUrl } from '@/services/datasetService'
+import { downloadWithAuth } from '@/services/api'
+import { useAuth } from '@/hooks/useAuth'
 import { rememberDataset } from '@/hooks/useRecentlyViewed'
 import { PackageButton } from '@/components/dataset/DatasetActions'
 import { useFavorites } from '@/hooks/useFavorites'
@@ -24,6 +26,7 @@ interface DatasetDetailContentProps {
 }
 
 export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProps) {
+  const { isAdmin } = useAuth()
   useEffect(() => {
     rememberDataset({ dataset_id: dataset.dataset_id, title: dataset.title, dataType: dataset.dataType })
   }, [dataset.dataset_id, dataset.title, dataset.dataType])
@@ -61,11 +64,11 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
 
         {mode === 'view' && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" asChild>
-              <a href={jsonldUrl(dataset.dataset_id)} download={`${dataset.dataset_id.replace(/[:/]/g, '_')}.jsonld`}>
-                <Download className="mr-1 h-3.5 w-3.5" />
-                메타데이터 (JSON-LD)
-              </a>
+            <Button variant="outline" size="sm" onClick={() =>
+              downloadWithAuth(jsonldUrl(dataset.dataset_id), `${dataset.dataset_id.replace(/[:/]/g, '_')}.jsonld`)
+                .catch((e) => toast.error(`내려받지 못했습니다: ${(e as Error).message}`))}>
+              <Download className="mr-1 h-3.5 w-3.5" />
+              메타데이터 (JSON-LD)
             </Button>
             <PackageButton dataset={dataset} />
             <Button variant="outline" size="sm" asChild>
@@ -90,13 +93,13 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
               <BarChart3 className="mr-1 h-3.5 w-3.5" />
               분석 도구로 보내기
             </PlannedButton>
-            {/* 운영 작업(수집 실행·분류 확정·수정·삭제)은 관리자 페이지에서만 한다. 권한이 생기면 관리자에게만 보인다 */}
-            <Button variant="ghost" size="sm" asChild>
+            {/* 운영 작업(수집 실행·분류 확정·수정·삭제)은 관리자 페이지에서만 한다 — 관리자에게만 보인다 */}
+            {isAdmin && <Button variant="ghost" size="sm" asChild>
               <Link to={`/admin/datasets/${encodeURIComponent(dataset.dataset_id)}`}>
                 <Settings className="mr-1 h-3.5 w-3.5" />
                 관리
               </Link>
-            </Button>
+            </Button>}
           </div>
         )}
       </div>

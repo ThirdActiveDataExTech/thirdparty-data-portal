@@ -1,9 +1,7 @@
 // 사용자 API — 내가 등록한 데이터셋 (metadata-ingestion src/api/my.py)
-// 관리자 API(/v1/console)와 같은 등록 로직을 쓰고, 누가 했는지(X-User-Id)만 다르다.
+// 관리자 API(/v1/console)와 같은 등록 로직을 쓰고, 누가 했는지(로그인 토큰 — api.ts가 붙인다)만 다르다.
 import { apiGet, apiPost, apiPut, enc } from '@/services/api'
 import type { CheckResult, RegisterInput } from '@/services/datasetService'
-
-const h = (user: string) => ({ 'X-User-Id': user })
 
 export interface Suggestion {
   category: string
@@ -56,16 +54,16 @@ export interface MyDatasets {
   items: MyDataset[]
 }
 
-export function getMyDatasets(user: string) {
-  return apiGet<MyDatasets>('/v1/my/datasets', undefined, h(user))
+export function getMyDatasets() {
+  return apiGet<MyDatasets>('/v1/my/datasets')
 }
 
-export function suggestCategory(user: string, input: { title: string; description: string; keywords: string[] }) {
-  return apiPost<{ suggestions: Suggestion[]; note: string }>('/v1/my/category-suggest', input, h(user))
+export function suggestCategory(input: { title: string; description: string; keywords: string[] }) {
+  return apiPost<{ suggestions: Suggestion[]; note: string }>('/v1/my/category-suggest', input)
 }
 
-export function checkMyRegistration(user: string, input: RegisterInput) {
-  return apiPost<CheckResult>('/v1/my/datasets/check', input, h(user))
+export function checkMyRegistration(input: RegisterInput) {
+  return apiPost<CheckResult>('/v1/my/datasets/check', input)
 }
 
 export interface MyRegisterInput extends RegisterInput {
@@ -73,17 +71,17 @@ export interface MyRegisterInput extends RegisterInput {
   shown_suggestions?: Suggestion[]
 }
 
-export function registerMyDataset(user: string, input: MyRegisterInput) {
+export function registerMyDataset(input: MyRegisterInput) {
   return apiPost<{ dataset_id: string; status: string; category: string[]; visibility: string; export_note: string | null }>(
-    '/v1/my/datasets', input, h(user))
+    '/v1/my/datasets', input)
 }
 
-export function confirmMyCategory(user: string, datasetId: string, body: { category: string[] } | { keep: true }) {
+export function confirmMyCategory(datasetId: string, body: { category: string[] } | { keep: true }) {
   return apiPut<{ dataset_id: string; category: string[]; chosen_ranks: (number | null)[] }>(
-    `/v1/my/datasets/${enc(datasetId)}/category`, body, h(user))
+    `/v1/my/datasets/${enc(datasetId)}/category`, body)
 }
 
-export function setMyVisibility(user: string, datasetId: string, visibility: MyDataset['visibility']) {
+export function setMyVisibility(datasetId: string, visibility: MyDataset['visibility']) {
   return apiPut<{ dataset_id: string; visibility: string; export_note: string | null }>(
-    `/v1/my/datasets/${enc(datasetId)}/visibility`, { visibility }, h(user))
+    `/v1/my/datasets/${enc(datasetId)}/visibility`, { visibility })
 }

@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useDeleteDataset, useRunCollection, useRunState } from '@/hooks/useDatasets'
 import { packageUrl } from '@/services/datasetService'
+import { downloadWithAuth } from '@/services/api'
 import type { Dataset } from '@/types/dataset'
 
 /** 지금 수집 — 서버가 자식 프로세스로 돌린다. 진행 중이면 로그 끝부분을 보여 준다 */
@@ -56,19 +57,10 @@ export function PackageButton({ dataset }: { dataset: Dataset }) {
   async function go() {
     setBusy(true)
     try {
-      const res = await fetch(packageUrl(dataset.dataset_id))
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({ detail: res.statusText }))
-        toast.error(`패키지를 만들지 못했습니다: ${body.detail}`)
-        return
-      }
-      const blob = await res.blob()
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(blob)
-      a.download = `${dataset.dataset_id.replace(/[:/]/g, '_')}.zip`
-      a.click()
-      URL.revokeObjectURL(a.href)
+      await downloadWithAuth(packageUrl(dataset.dataset_id), `${dataset.dataset_id.replace(/[:/]/g, '_')}.zip`)
       toast.success('패키지를 내려받았습니다. scripts/package_dataset.py verify 로 검증할 수 있습니다')
+    } catch (e) {
+      toast.error(`패키지를 만들지 못했습니다: ${(e as Error).message}`)
     } finally {
       setBusy(false)
     }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { AlertTriangle, CheckCircle2, Clock, Loader2, Plus, RefreshCw, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, Loader2, LogIn, Plus, RefreshCw, XCircle } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { DEMO_USERS, useDemoUser } from '@/hooks/useDemoUser'
+import { useAuth } from '@/hooks/useAuth'
 import { sourceTypeLabel } from '@/lib/searchFilterOptions'
 import {
   confirmMyCategory,
@@ -30,19 +30,28 @@ const STATE: Record<CollectionState, { label: string; cls: string; icon: React.R
 const VIS_LABEL = { PUBLIC: '전체 공개', ORG: '기관 내부', PRIVATE: '비공개(나만)' } as const
 
 export function MyDatasetsPanel() {
-  const { user, setUser } = useDemoUser()
-  const { data, isLoading, error } = useQuery({ queryKey: ['my-datasets', user], queryFn: () => getMyDatasets(user) })
+  const { user: authUser } = useAuth()
+  const location = useLocation()
+  const user = authUser?.id ?? ''
+  const { data, isLoading, error } = useQuery({ queryKey: ['my-datasets', user], queryFn: getMyDatasets, enabled: !!authUser })
+
+  if (!authUser) {
+    return (
+      <div className="rounded-md border bg-card p-8 text-center text-sm">
+        <p className="text-muted-foreground">내가 등록한 데이터를 보려면 로그인하세요.</p>
+        <Button size="sm" className="mt-3" asChild>
+          <Link to={`/login?next=${encodeURIComponent(location.pathname)}`}><LogIn className="mr-1 h-4 w-4" />로그인</Link>
+        </Button>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <label className="flex items-center gap-2 text-sm">
-          <span className="text-muted-foreground">시제품 사용자</span>
-          <select className="rounded-md border bg-background px-2 py-1.5" value={user} onChange={(e) => setUser(e.target.value)}>
-            {DEMO_USERS.map((u) => <option key={u} value={u}>{u}</option>)}
-          </select>
-          <span className="text-xs text-muted-foreground">로그인이 붙으면 본인 계정으로 바뀝니다</span>
-        </label>
+        <p className="text-sm">
+          <b>{authUser.name}</b> <span className="text-muted-foreground">({authUser.id} · {authUser.org_name})</span>
+        </p>
         <Button size="sm" asChild>
           <Link to="/my/register/video"><Plus className="mr-1 h-4 w-4" />데이터 등록</Link>
         </Button>
@@ -79,7 +88,7 @@ function MyDatasetCard({ d, user }: { d: MyDataset; user: string }) {
   const st = STATE[d.collection_state]
 
   const vis = useMutation({
-    mutationFn: (v: MyDataset['visibility']) => setMyVisibility(user, d.dataset_id, v),
+    mutationFn: (v: MyDataset['visibility']) => setMyVisibility(d.dataset_id, v),
     onSuccess: (r) => { toast.success(`공개 범위를 ${VIS_LABEL[r.visibility as MyDataset['visibility']]}로 바꿨습니다`); if (r.export_note) toast.info(r.export_note); inv() },
     onError: (e) => toast.error((e as Error).message),
   })
@@ -128,19 +137,19 @@ function MyDatasetCard({ d, user }: { d: MyDataset; user: string }) {
         </p>
       )}
 
-      <CategoryBox d={d} user={user} onDone={inv} />
+      <CategoryBox d={d} onDone={inv} />
     </section>
   )
 }
 
-function CategoryBox({ d, user, onDone }: { d: MyDataset; user: string; onDone: () => void }) {
+function CategoryBox({ d, onDone }: { d: MyDataset; onDone: () => void }) {
   const [editing, setEditing] = useState(false)
   const [picked, setPicked] = useState<string[]>(d.category)
   const open = editing || d.category_state !== 'confirmed'
   const toggle = (c: string) => setPicked((p) => (p.includes(c) ? p.filter((x) => x !== c) : p.length >= 3 ? p : [...p, c]))
 
   const save = useMutation({
-    mutationFn: (body: { category: string[] } | { keep: true }) => confirmMyCategory(user, d.dataset_id, body),
+    mutationFn: (body: { category: string[] } | { keep: true }) => confirmMyCategory(d.dataset_id, body),
     onSuccess: (r) => { toast.success(`분류를 확정했습니다: ${r.category.join(', ')}`); setEditing(false); onDone() },
     onError: (e) => toast.error((e as Error).message),
   })

@@ -1,18 +1,35 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
-import { ArrowLeft, Map, ShieldCheck } from 'lucide-react'
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { ArrowLeft, LogOut, Map, ShieldCheck } from 'lucide-react'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { NotReadyProvider } from '@/components/common/NotReady'
 import { ADMIN_NAV } from '@/lib/constants'
-import { useCurrentUser } from '@/hooks/useCurrentUser'
+import { useAuth } from '@/hooks/useAuth'
 import { usePageChrome } from '@/hooks/usePageChrome'
 import { cn } from '@/lib/utils'
 
 // 관리자 페이지 — 사용자 포털과 화면 틀을 나눈다(결정 2026-11-05, 한 앱 안에서 분리).
 // [상단: 로고·관리자 표시·사용자 포털로] / [왼쪽: 관리 메뉴] [본문]
-// 권한은 아직 없다. 권한이 생기면 이 레이아웃이 걸린 `/admin` 아래만 막는다.
+// `/admin` 아래는 관리자만 — 비로그인은 로그인으로, 사용자는 안내(시제품 로그인, ADR-021).
+// 화면만 막는 것이 아니다. 백엔드 관리자 API도 require_admin으로 막혀 있다.
 export function AdminLayout() {
-  const user = useCurrentUser()
+  const { user, isAdmin, logout } = useAuth()
+  const location = useLocation()
   usePageChrome('ThirdEye 관리자')
+
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  if (!isAdmin) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
+        <ShieldCheck className="h-8 w-8 text-muted-foreground" />
+        <p className="font-semibold">관리자만 들어올 수 있습니다</p>
+        <p className="text-sm text-muted-foreground">{user.name}({user.id})은 사용자 계정입니다.</p>
+        <div className="flex gap-2">
+          <Link to="/" className="rounded border px-3 py-1.5 text-sm">사용자 포털로</Link>
+          <button onClick={logout} className="rounded border px-3 py-1.5 text-sm">다른 계정으로 로그인</button>
+        </div>
+      </div>
+    )
+  }
 
   const link = ({ isActive }: { isActive: boolean }) =>
     cn('block rounded px-3 py-1.5 text-sm text-foreground/70 hover:bg-secondary hover:text-foreground',
@@ -38,6 +55,9 @@ export function AdminLayout() {
               <span className="hidden sm:inline-flex items-center gap-1 text-slate-300">
                 <ShieldCheck className="h-4 w-4" />{user.name}
               </span>
+              <button onClick={logout} className="flex items-center gap-1 text-slate-300 hover:text-white">
+                <LogOut className="h-4 w-4" />로그아웃
+              </button>
               <Link to="/" className="flex items-center gap-1 rounded border border-slate-600 px-2.5 py-1 text-slate-200 hover:bg-slate-800">
                 <ArrowLeft className="h-4 w-4" />사용자 포털
               </Link>

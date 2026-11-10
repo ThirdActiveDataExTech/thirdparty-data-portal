@@ -1,7 +1,7 @@
-import type { CurrentUser } from '@/types/dataset'
+import { useAuth } from '@/hooks/useAuth'
+import type { AuthUser } from '@/lib/authStore'
 
-// 인증은 아직 없다. 지금은 **총괄 관리자 시점**으로 모든 데이터를 본다
-// (백엔드 /v1/console/*도 권한을 거르지 않는다). 권한 체계가 붙으면 여기서 받아온다.
-export function useCurrentUser(): CurrentUser {
-  return { name: '총괄 관리자', role: 'admin' }
+// 로그인 사용자 (시제품 로그인, metadata-ingestion ADR-021). 로그인 전이면 null.
+export function useCurrentUser(): AuthUser | null {
+  return useAuth().user
 }

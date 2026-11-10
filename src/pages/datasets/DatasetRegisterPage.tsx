@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { CheckCircle2, AlertTriangle, Loader2, XCircle, Sparkles } from 'lucide-react'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,7 @@ import {
   type RegisterSourceType,
 } from '@/services/datasetService'
 import { ApiError } from '@/services/api'
-import { useDemoUser } from '@/hooks/useDemoUser'
+import { useAuth } from '@/hooks/useAuth'
 import { checkMyRegistration, registerMyDataset, suggestCategory, type Suggestion } from '@/services/myService'
 import { useQueryClient } from '@tanstack/react-query'
 
@@ -30,7 +30,7 @@ import { useQueryClient } from '@tanstack/react-query'
 // mode='user'(포털 사용자 등록, /my/register/:source)는 같은 화면에 두 가지가 더 붙는다
 //  - 분류 추천 상위 5를 보고 고르거나 건너뛴다(ADR-020 — 자동으로 붙이지 않는다)
 //  - 공개 범위 안내 + 원천 약관상 외부 반출 불가 안내(결정 7)
-//  등록은 /v1/my/datasets로 가서 dataset_origin='user', owner_id=시제품 사용자가 된다.
+//  등록은 /v1/my/datasets로 가서 dataset_origin='user', owner_id=로그인 사용자가 된다(로그인 필수).
 
 const SOURCE: Record<RegisterSourceType, { title: string; subjectLabel: string; subjectHint: string; creds: [string, string][] }> = {
   video: {
@@ -70,9 +70,9 @@ const PERIODS: [string, string][] = [['P1D', '매일'], ['P3D', '3일마다'], [
 const split = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean)
 
 const VIS_HELP: Record<'ORG' | 'PUBLIC' | 'PRIVATE', string> = {
-  ORG: '같은 기관 사용자에게만 보입니다',
-  PUBLIC: '포털의 모든 사용자에게 보입니다',
-  PRIVATE: '나만 봅니다. 검색·목록에 나오지 않고 My Catalog에서만 보입니다',
+  ORG: '같은 기관 사용자에게만 보입니다 (비로그인 방문자에게는 보이지 않습니다)',
+  PUBLIC: '로그인하지 않은 방문자를 포함해 모두에게 보입니다',
+  PRIVATE: '나만 봅니다(관리자 제외). 다른 사람의 검색·목록에 나오지 않습니다',
 }
 
 export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user' }) {
@@ -82,7 +82,8 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
   const navigate = useNavigate()
   const register = useRegisterDataset()
   const isUser = mode === 'user'
-  const { user } = useDemoUser()
+  const { user: authUser } = useAuth()
+  const location = useLocation()
   const qc = useQueryClient()
   const [userPending, setUserPending] = useState(false)
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null)
@@ -130,7 +131,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
   async function onCheck() {
     setChecking(true)
     try {
-      const r = isUser ? await checkMyRegistration(user, input) : await checkRegistration(input)
+      const r = isUser ? await checkMyRegistration(input) : await checkRegistration(input)
       setCheck(r)
       setCheckedSig(signature)
       setAllowDup(false)
@@ -148,7 +149,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
     if (!title.trim() && !description.trim()) return toast.error('제목이나 설명을 먼저 넣어 주세요')
     setSuggesting(true)
     try {
-      const r = await suggestCategory(user, { title: title.trim(), description: description.trim(), keywords: input.keywords ?? [] })
+      const r = await suggestCategory({ title: title.trim(), description: description.trim(), keywords: input.keywords ?? [] })
       setSuggestions(r.suggestions)
       setSuggestSig(textSig)
       setPicked((p) => p.filter((c) => r.suggestions.some((s) => s.category === c)))
@@ -164,7 +165,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
   async function onRegisterUser() {
     setUserPending(true)
     try {
-      const r = await registerMyDataset(user, {
+      const r = await registerMyDataset({
         ...input, allow_duplicate: allowDup,
         category: picked, shown_suggestions: picked.length ? suggestions ?? [] : undefined,
       })
@@ -196,6 +197,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
 
   const needsDupAck = !!check?.duplicates.length && checkValid
   const busy = register.isPending || userPending
+  if (isUser && !authUser) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname)}`} replace />
   const canRegister = checkValid && (!needsDupAck || allowDup) && !busy
 
   return (
@@ -204,7 +206,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
         <h1 className="text-xl font-bold">{meta.title} 데이터셋 등록</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {isUser
-            ? <>등록하면 수집 대기 상태가 되고, 수집 주기에 맞춰 자동으로 모읍니다. 진행 상황은 My Catalog의 "내가 등록한 데이터"에서 봅니다. 등록자: <code>{user}</code> (시제품 사용자)</>
+            ? <>등록하면 수집 대기 상태가 되고, 수집 주기에 맞춰 자동으로 모읍니다. 진행 상황은 My Catalog의 "내가 등록한 데이터"에서 봅니다. 등록자: <b>{authUser?.name}</b> ({authUser?.org_name})</>
             : '등록하면 수집 대기(pending) 상태가 됩니다. 실제 수집은 등록 뒤 상세 화면의 "지금 수집" 또는 스케줄러가 합니다.'}
         </p>
         {isUser && (

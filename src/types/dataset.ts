@@ -117,7 +117,3 @@ export interface PortalStats {
   totalRelations: number
 }
 
-export interface CurrentUser {
-  name: string
-  role: 'institution' | 'admin' | 'user'
-}
