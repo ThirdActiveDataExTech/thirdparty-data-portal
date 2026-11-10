@@ -5,13 +5,13 @@ const OPTIONS = [
   {
     to: '/admin/datasets/new/unstructured',
     title: '비정형데이터',
-    description: 'YouTube·뉴스·블로그·쇼핑·페르소나 — 외부 원천에서 수집합니다(3rd party).',
+    description: 'YouTube, 뉴스, 블로그, 쇼핑, 페르소나 등 외부 원천에서 수집합니다(3rd party).',
     icon: FileText,
   },
   {
     to: '/admin/datasets/new/structured',
     title: '정형데이터',
-    description: '기관이 직접 보유한 정형 데이터(1st party) — 메타데이터(JSON)와 원본 파일을 올립니다.',
+    description: '기관이 직접 보유한 정형 데이터(1st party)의 메타데이터(JSON)와 원본 파일을 올립니다.',
     icon: FileSpreadsheet,
   },
 ] as const
@@ -21,7 +21,7 @@ export function DatasetCreateTypePage() {
     <div className="container py-8 max-w-3xl">
       <h1 className="text-xl font-bold mb-1">데이터셋 추가</h1>
       <p className="text-sm text-muted-foreground mb-8">
-        등록할 데이터셋의 유형을 선택하세요
+        등록할 데이터셋의 유형을 선택해 주세요.
       </p>
 
       <div className="grid gap-4 sm:grid-cols-2">

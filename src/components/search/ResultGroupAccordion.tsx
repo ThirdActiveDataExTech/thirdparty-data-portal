@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { SearchResultCard } from '@/components/search/SearchResultCard'
 import { Pager } from '@/components/common/Pager'
 import type { SearchResultGroup } from '@/types/dataset'
+import { useAuth } from '@/hooks/useAuth'
 
 const SIZES = [10, 20, 50]
 
@@ -11,12 +12,15 @@ export function ResultGroupAccordion({ groups }: { groups: SearchResultGroup[] }
   const [tab, setTab] = useState<string>('all')
   const [size, setSize] = useState(10)
   const [page, setPage] = useState(1)
+  const { user } = useAuth()
   useEffect(() => { setTab('all'); setPage(1) }, [groups])
 
   if (groups.length === 0) {
     return (
       <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">
-        검색 결과가 없습니다. 다른 검색어나 필터로 다시 찾아보세요.
+        검색 결과가 없습니다. 다른 검색어나 필터로 다시 찾아 주세요.
+        {/* 비로그인 방문자는 전체 공개 데이터셋만 본다 */}
+        {!user && <p className="mt-1.5 text-xs">일부 데이터셋은 로그인한 뒤에 검색됩니다.</p>}
       </div>
     )
   }

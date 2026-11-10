@@ -6,6 +6,7 @@ import { useFacets } from '@/hooks/useCatalog'
 import { TAXONOMY } from '@/lib/constants'
 import type { FacetValue } from '@/services/catalogService'
 import { sourceTypeLabel } from '@/lib/searchFilterOptions'
+import { CategoryPending } from '@/components/status/CategoryPending'
 
 interface Props {
   publisher: string
@@ -32,7 +33,7 @@ export function SearchFilters(p: Props) {
     <aside className="rounded-md border bg-card p-4 h-fit space-y-5">
       <div className="flex items-center justify-between">
         <h3 className="font-semibold text-sm">필터</h3>
-        {p.disabled && <span className="text-[11px] text-muted-foreground">문장검색에는 적용되지 않음</span>}
+        {p.disabled && <span className="text-[11px] text-muted-foreground">문장검색에는 적용되지 않습니다</span>}
       </div>
 
       <fieldset disabled={p.disabled} className="space-y-5 disabled:opacity-50">
@@ -45,8 +46,16 @@ export function SearchFilters(p: Props) {
             label: `${sourceTypeLabel(f.value)} (${f.count})`,
           }))}
         />
-        <CategoryTree value={p.category} onChange={p.onCategoryChange}
-          majors={facets?.categories ?? []} subs={facets?.subcategories ?? []} />
+        {facets && (facets.categories ?? []).every((f) => f.count === 0) && !p.category ? (
+          // 분류 재정비 중 — 0건짜리 목록 대신 짧은 안내만 둔다
+          <div className="space-y-1">
+            <p className="text-xs font-medium text-muted-foreground">분류</p>
+            <CategoryPending compact />
+          </div>
+        ) : (
+          <CategoryTree value={p.category} onChange={p.onCategoryChange}
+            majors={facets?.categories ?? []} subs={facets?.subcategories ?? []} />
+        )}
         <FilterSelect
           label="발행기관"
           value={p.publisher}

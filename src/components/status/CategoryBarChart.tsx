@@ -5,13 +5,21 @@ type CategoryBarChartProps = {
 }
 
 function formatK(value: number) {
-  if (value === 0) return '0'
+  if (value < 1000) return value.toLocaleString()
   return `${Math.round(value / 1000)}k`
+}
+
+/** 축 최댓값을 보기 좋은 수(1·2·5 × 10ⁿ)로 올린다 — 데이터셋 수는 수십 단위라 10k 고정 축이 맞지 않는다 */
+function niceMax(v: number) {
+  if (v <= 5) return 5
+  const p = 10 ** Math.floor(Math.log10(v))
+  const m = v / p
+  return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p
 }
 
 export function CategoryBarChart({ data }: CategoryBarChartProps) {
   const maxValue = Math.max(...data.map((d) => d.count), 1)
-  const yMax = Math.ceil(maxValue / 10000) * 10000 || 10000
+  const yMax = niceMax(maxValue)
   const ticks = Array.from({ length: 6 }, (_, i) => (yMax / 5) * i)
 
   const width = 720
@@ -31,7 +39,7 @@ export function CategoryBarChart({ data }: CategoryBarChartProps) {
         viewBox={`0 0 ${width} ${height}`}
         className="mx-auto h-auto w-full min-w-[560px] max-w-3xl"
         role="img"
-        aria-label="카테고리별 데이터 수집 현황 막대 차트"
+        aria-label="분류별 데이터셋 수 막대 차트"
       >
         {ticks.map((tick) => {
           const y = padding.top + chartH - (tick / yMax) * chartH
@@ -75,7 +83,7 @@ export function CategoryBarChart({ data }: CategoryBarChartProps) {
                 rx={2}
               >
                 <title>
-                  {item.category}: {item.count.toLocaleString()}건
+                  {item.category}: 데이터셋 {item.count.toLocaleString()}개
                 </title>
               </rect>
               <text
@@ -103,7 +111,7 @@ export function CategoryBarChart({ data }: CategoryBarChartProps) {
 
       <div className="mt-2 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <span className="inline-block h-2.5 w-2.5 rounded-full bg-muted-foreground/40" />
-        누적량
+        데이터셋 수
       </div>
     </div>
   )

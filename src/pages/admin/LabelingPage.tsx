@@ -35,11 +35,11 @@ export function LabelingPage() {
 
   return (
     <div className="container max-w-6xl space-y-5 py-8">
-      <PageHead title="검색 평가" desc={`라벨 ${data.progress.done.toLocaleString()} / ${data.progress.total.toLocaleString()}건 (${pct}%) · 저장 위치 ${data.file}`}
+      <PageHead title="검색 평가" desc={<span title={`저장 위치 ${data.file}`}>질의별 검색 결과가 얼마나 적합한지 채점합니다. 채점 {data.progress.done.toLocaleString()} / {data.progress.total.toLocaleString()}건({pct}%)이 끝났으며, 채점하면 바로 저장됩니다.</span>}
         right={<div className="flex gap-2">
-          <Button size="sm" variant="outline" disabled={evalState.data?.running}
+          <Button size="sm" variant="outline" disabled={evalState.data?.running} title="Recall·MRR·nDCG를 계산합니다"
             onClick={async () => { try { await runEval('video'); toast.success('측정을 시작했습니다'); evalState.refetch(); setLogOpen(true) } catch (e) { toast.error((e as Error).message) } }}>
-            {evalState.data?.running ? '측정 중…' : '검색 성능 측정 (Recall·MRR·nDCG)'}
+            {evalState.data?.running ? '측정 중…' : '검색 성능 측정'}
           </Button>
           {evalState.data?.known && <Button size="sm" variant="ghost" onClick={() => setLogOpen(true)}>측정 결과</Button>}
         </div>} />
@@ -54,7 +54,7 @@ export function LabelingPage() {
             </button>
           ))}
         </aside>
-        <Panel title={q.query} desc={`${q.query_id} · 후보 ${q.candidates.length}건 · 0 무관 / 1 부분 관련 / 2 적합`}
+        <Panel title={q.query} desc={`후보 ${q.candidates.length}건 · 0 무관 / 1 부분 관련 / 2 적합`} code={q.query_id}
           right={<div className="flex gap-2">
             <Button size="sm" variant="outline" disabled={i === 0} onClick={() => setI(i - 1)}>← 이전</Button>
             <Button size="sm" variant="outline" disabled={i === data.queries.length - 1} onClick={() => setI(i + 1)}>다음 →</Button>
@@ -64,7 +64,7 @@ export function LabelingPage() {
               <div key={c.doc_id} className="flex items-center justify-between gap-3 rounded border p-2.5">
                 <div className="min-w-0">
                   <p className="text-sm">{c.title}</p>
-                  <p className="text-[11px] text-muted-foreground">{c.doc_id}</p>
+                  <p className="font-mono text-[10px] text-muted-foreground/70">{c.doc_id}</p>
                 </div>
                 <div className="flex shrink-0 gap-1">
                   {GRADES.map(([g, l]) => (

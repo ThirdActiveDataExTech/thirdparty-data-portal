@@ -3,6 +3,8 @@ import { Badge } from '@/components/ui/badge'
 import { DATA_TYPE_LABEL } from '@/types/dataset'
 import type { SearchResult } from '@/types/dataset'
 import { rememberDataset } from '@/hooks/useRecentlyViewed'
+import { SourceTypeIcon } from '@/components/dataset/SourceTypeIcon'
+import { platformLabel } from '@/lib/labels'
 
 export function SearchResultCard({ dataset }: { dataset: SearchResult }) {
   const ranked = dataset.searchRank !== undefined
@@ -10,11 +12,12 @@ export function SearchResultCard({ dataset }: { dataset: SearchResult }) {
     <Link
       to={`/catalog/${encodeURIComponent(dataset.dataset_id)}`}
       onClick={() => rememberDataset({ dataset_id: dataset.dataset_id, title: dataset.title, dataType: dataset.dataType })}
-      className="block rounded-md border bg-card p-4 transition-colors hover:border-primary/50 hover:bg-secondary/40"
+      className="block rounded-xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5">
           {ranked && <Badge variant="default">#{dataset.searchRank}</Badge>}
+          <SourceTypeIcon type={dataset.dataType} size="sm" />
           <Badge variant="secondary">{DATA_TYPE_LABEL[dataset.dataType]}</Badge>
           {dataset.category.slice(0, 2).map((c) => (
             <Badge key={c} variant="outline">
@@ -40,10 +43,13 @@ export function SearchResultCard({ dataset }: { dataset: SearchResult }) {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-xs text-muted-foreground">
         <span>
-          발행기관: {dataset.publisher || '—'} · 원천: {dataset.source || '—'}
+          발행기관: {dataset.publisher || '—'}
+          {dataset.source && dataset.source !== dataset.publisher && <> · 원천: {platformLabel(dataset.source)}</>}
         </span>
         <span>
-          {dataset.item_count != null && <>아이템 {dataset.item_count.toLocaleString()}건 · </>}
+          {dataset.dataType === 'external_catalog'
+            ? <>메타데이터 연계 · </>
+            : dataset.item_count != null && <>아이템 {dataset.item_count.toLocaleString()}건 · </>}
           등록일 {dataset.created_at.slice(0, 10)}
         </span>
       </div>

@@ -26,7 +26,7 @@ export function AppLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
         본문 바로가기
       </a>
-      <div className="min-h-screen flex flex-col bg-background">
+      <div className="min-h-screen flex flex-col bg-canvas">
         <Header />
         {!isMain && <Breadcrumb />}
         <main id="main" className="flex-1" tabIndex={-1}>
@@ -36,7 +36,7 @@ export function AppLayout() {
       </div>
       {showTop && (
         <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} aria-label="맨 위로"
-          className="fixed bottom-6 right-6 z-40 rounded-full bg-primary p-3 text-primary-foreground shadow-lg hover:bg-primary/90">
+          className="fixed bottom-6 right-6 z-40 rounded-full bg-primary p-3 text-primary-foreground shadow-glow transition-transform hover:-translate-y-0.5 hover:bg-primary/90">
           <ArrowUp className="h-5 w-5" />
         </button>
       )}

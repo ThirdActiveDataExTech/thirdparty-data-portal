@@ -1,10 +1,10 @@
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Home } from 'lucide-react'
 
 export const LABELS: Record<string, string> = {
   search: '데이터 검색',
   catalog: '데이터셋 조회',
-  datasets: '데이터셋 관리',
+  datasets: '데이터셋 목록',
   new: '데이터셋 추가',
   structured: '정형데이터',
   unstructured: '비정형데이터',
@@ -63,9 +63,10 @@ export function Breadcrumb({ root }: { root?: { label: string; path: string } })
   if (segments.length === 0 && !root) return null
 
   return (
-    <div className="container flex items-center gap-1.5 py-3 text-sm text-muted-foreground">
-      <Link to={root?.path ?? '/'} className="hover:text-foreground">
-        {root?.label ?? 'Home'}
+    <div className="container flex items-center gap-1.5 py-3.5 text-[13px] text-muted-foreground">
+      <Link to={root?.path ?? '/'} className="inline-flex items-center gap-1 hover:text-foreground">
+        {!root && <Home className="h-3.5 w-3.5" />}
+        {root?.label ?? '홈'}
       </Link>
       {segments.map((seg, idx) => {
         const path = '/' + [...base, ...segments.slice(0, idx + 1)].join('/')
@@ -73,9 +74,9 @@ export function Breadcrumb({ root }: { root?: { label: string; path: string } })
         const label = LABELS[seg] ?? (decodeURIComponent(seg).startsWith('urn:') ? '상세' : isLast ? '상세' : seg)
         return (
           <span key={path} className="flex items-center gap-1.5">
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
             {isLast ? (
-              <span className="text-foreground font-medium">{label}</span>
+              <span className="font-semibold text-foreground">{label}</span>
             ) : (
               <Link to={path} className="hover:text-foreground">
                 {label}

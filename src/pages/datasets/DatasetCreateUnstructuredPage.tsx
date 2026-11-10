@@ -5,12 +5,12 @@ import { useNotReady } from '@/components/common/NotReady'
 // 백엔드(scripts/register_dataset.py)가 실제로 지원하는 원천 5종 + 새 원천 연결(A1 어댑터).
 // 입력 화면이 있는 것은 이동하고, 없는 것은 미구현 팝업으로 알린다.
 const SOURCES = [
-  { to: '/admin/datasets/new/unstructured/video', title: 'YouTube', description: '채널·영상 URL로 수집. Shorts 제외', icon: Video },
-  { to: '/admin/datasets/new/unstructured/naver-news', title: '네이버 뉴스', description: '검색어 기준 뉴스 수집', icon: Newspaper },
-  { to: '/admin/datasets/new/unstructured/blog', title: '네이버 블로그', description: '검색어 기준 블로그 글 수집', icon: PenLine },
-  { to: '/admin/datasets/new/unstructured/shopping_insight', title: '쇼핑인사이트', description: '네이버 쇼핑 카테고리별 검색 추이(소급 가능)', icon: ShoppingBag },
-  { to: '/admin/datasets/new/unstructured/persona_insight', title: '페르소나인사이트', description: '카테고리별 성별·연령 구매층', icon: Users },
-  { feature: 'manage.registerAdapter', title: '새 원천 연결', description: 'REST/JSON 원천을 스펙(YAML)으로 연결', icon: Plug },
+  { to: '/admin/datasets/new/unstructured/video', title: 'YouTube', description: '채널·영상 URL로 수집합니다(Shorts 제외)', icon: Video },
+  { to: '/admin/datasets/new/unstructured/naver-news', title: '네이버 뉴스', description: '검색어로 뉴스를 수집합니다', icon: Newspaper },
+  { to: '/admin/datasets/new/unstructured/blog', title: '네이버 블로그', description: '검색어로 블로그 글을 수집합니다', icon: PenLine },
+  { to: '/admin/datasets/new/unstructured/shopping_insight', title: '쇼핑인사이트', description: '네이버 쇼핑 카테고리별 검색 추이를 수집합니다(소급 가능)', icon: ShoppingBag },
+  { to: '/admin/datasets/new/unstructured/persona_insight', title: '페르소나인사이트', description: '카테고리별 성별·연령 구매층을 수집합니다', icon: Users },
+  { feature: 'manage.registerAdapter', title: '새 원천 연결', description: 'REST/JSON 원천을 설정 파일(스펙)로 연결합니다', icon: Plug },
 ] as const
 
 export function DatasetCreateUnstructuredPage() {
@@ -19,7 +19,7 @@ export function DatasetCreateUnstructuredPage() {
     <div className="container max-w-4xl py-8">
       <h1 className="mb-1 text-xl font-bold">비정형 데이터 수집</h1>
       <p className="mb-10 text-sm text-muted-foreground">
-        수집할 원천을 선택하세요. 등록이 아니라 수집에 필요한 기본 정보를 입력합니다.
+        수집할 원천을 선택해 주세요. 다음 화면에서 수집에 필요한 기본 정보를 입력합니다.
       </p>
 
       <div className="grid grid-cols-2 gap-8 sm:grid-cols-3">

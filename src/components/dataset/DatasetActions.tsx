@@ -94,7 +94,7 @@ export function DeleteButton({ dataset }: { dataset: Dataset }) {
               오브젝트 스토리지 원본이 함께 지워집니다. 수집 이력은 감사 기록으로 남습니다.
             </DialogDescription>
           </DialogHeader>
-          <p className="text-sm">확인을 위해 제목을 그대로 입력하세요: <b>{dataset.title}</b></p>
+          <p className="text-sm">확인을 위해 제목을 그대로 입력해 주세요: <b>{dataset.title}</b></p>
           <Input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={dataset.title} />
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>취소</Button>

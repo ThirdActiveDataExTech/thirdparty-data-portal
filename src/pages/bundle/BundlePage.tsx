@@ -9,7 +9,14 @@ import { discover } from '@/services/adminService'
 import { relationLabel } from '@/lib/relations'
 import { PlannedButton, PlannedSection } from '@/components/common/NotReady'
 
-const EXAMPLES = ['전기차 충전 인프라 수요를 분석하고 싶다', '반도체 업계 동향과 소비자 반응을 함께 보고 싶다', '패션 소비 트렌드와 구매층']
+// 로그인하지 않은 방문자(전체 공개 데이터셋)에게도 묶음이 나오는 예시다
+const EXAMPLES = [
+  '패션 소비 트렌드와 주요 구매층을 함께 보고 싶습니다',
+  '반도체 업계 동향과 차세대 기술을 함께 보고 싶습니다',
+  '집에서 하는 운동과 건강 정보를 모으고 싶습니다',
+]
+/** 백엔드가 만든 근거 문장 속 관계 코드(SEMANTICALLY_RELATED 등)를 한글 표시명으로 바꾼다 */
+const whyText = (why: string) => why.replace(/\b[A-Z][A-Z_]{3,}\b/g, (m) => relationLabel(m))
 const REACHED: Record<string, string> = { search: '검색으로 찾음', relation: '관계로 확장', both: '검색 + 관계' }
 
 // 데이터 합치기 — 검색어가 아니라 '하고 싶은 일'을 적으면 함께 쓸 데이터셋 묶음을 준다(C2).
@@ -25,25 +32,29 @@ export function BundlePage() {
     <div className="container max-w-5xl space-y-6 py-8">
       <div>
         <h1 className="flex items-center gap-2 text-xl font-bold"><Layers className="h-5 w-5 text-primary" />데이터 합치기</h1>
-        <p className="mt-1 text-sm text-muted-foreground">활용 목적을 문장으로 적으면, 함께 쓰기 좋은 데이터셋을 묶어 근거와 함께 보여 줍니다.</p>
+        <p className="mt-1 text-sm text-muted-foreground">활용 목적을 문장으로 적으면, 함께 쓰기 좋은 데이터셋을 묶어 근거와 함께 보여 드립니다.</p>
       </div>
       <div className="flex gap-2">
         <Input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && run()}
-          placeholder="예) 전기차 충전 인프라 수요를 분석하고 싶다" />
+          placeholder="예) 패션 소비 트렌드와 주요 구매층을 함께 보고 싶습니다" />
         <Button onClick={() => run()}><Search className="mr-1.5 h-4 w-4" />묶기</Button>
       </div>
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-xs text-muted-foreground">예시</span>
         {EXAMPLES.map((e) => (
           <Badge key={e} variant="outline" className="cursor-pointer hover:bg-secondary" onClick={() => { setInput(e); run(e) }}>{e}</Badge>
         ))}
       </div>
 
       {!purpose ? (
-        <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">활용 목적을 입력하세요.</div>
+        <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">
+          <Layers className="mx-auto mb-2 h-6 w-6 text-primary/60" />
+          활용 목적을 입력하거나 위 예시를 눌러 주세요.
+        </div>
       ) : isLoading ? (
-        <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">묶는 중입니다...</div>
+        <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">함께 쓸 데이터셋을 찾는 중입니다...</div>
       ) : error ? (
-        <div className="rounded-md border border-destructive/40 p-6 text-sm text-destructive">{(error as Error).message}</div>
+        <div className="rounded-md border border-destructive/40 p-6 text-sm text-destructive">묶음을 만들지 못했습니다: {(error as Error).message}</div>
       ) : (
         <>
           {data?.note && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{data.note}</p>}
@@ -54,15 +65,15 @@ export function BundlePage() {
           <div className="grid gap-3">
             {data?.bundle.map((b, i) => (
               <Link key={b.dataset_id} to={`/catalog/${encodeURIComponent(b.dataset_id)}`}
-                className="rounded-md border bg-card p-4 transition-colors hover:border-primary/50">
+                className="rounded-xl border bg-card p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md">
                 <div className="flex items-start justify-between gap-2">
                   <span className="font-semibold"><span className="mr-1.5 text-primary">#{i + 1}</span>{b.title}</span>
                   <div className="flex shrink-0 gap-1">
                     <Badge variant={b.reached_by === 'both' ? 'default' : 'secondary'}>{REACHED[b.reached_by]}</Badge>
-                    <Badge variant="outline">{b.score.toFixed(4)}</Badge>
+                    <Badge variant="outline" title="관련도 점수">{b.score.toFixed(4)}</Badge>
                   </div>
                 </div>
-                <p className="mt-1.5 text-sm text-muted-foreground">{b.why}</p>
+                <p className="mt-1.5 text-sm text-muted-foreground" title={b.why}>{whyText(b.why)}</p>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {b.paths.filter((p) => p.how === 'relation').slice(0, 3).map((p, j) => (
                     <span key={j} className="rounded bg-secondary px-1.5 py-0.5 text-[11px]">

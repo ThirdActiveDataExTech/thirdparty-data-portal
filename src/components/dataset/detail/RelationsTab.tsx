@@ -33,7 +33,7 @@ export function RelationsTab({ dataset }: { dataset: Dataset }) {
           연관 데이터셋이 없습니다.
           {dataset.dataType === 'external_catalog' && (
             <p className="mt-2 text-xs">
-              외부 포털 연합분은 특징(B1)을 뽑을 아이템이 없어 관계 산출 대상에서 빠져 있습니다(결정 대기 D-4).
+              외부 포털 데이터셋은 메타데이터만 연계해 아직 관계를 계산하지 않습니다.
             </p>
           )}
         </div>

@@ -4,7 +4,7 @@ import { PageHead } from '@/pages/admin/AdminParts'
 export function QualityPage() {
   return (
     <div className="container max-w-5xl space-y-5 py-8">
-      <PageHead title="품질·배포" desc="품질·거버넌스 지표와 실증 환경 — 아직 백엔드가 없는 영역입니다" />
+      <PageHead title="품질·배포" desc="품질·거버넌스 지표와 실증 환경을 관리합니다. 아직 서버 기능이 구현되지 않은 영역입니다." />
       <div className="grid gap-3 md:grid-cols-2">
         <PlannedSection feature="admin.quality" />
         <PlannedSection feature="admin.deploy" />

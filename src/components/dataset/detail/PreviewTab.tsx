@@ -26,7 +26,7 @@ export function PreviewTab({ dataset }: { dataset: Dataset }) {
       <div className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">
         {data?.reason ?? '아이템이 없습니다.'}
         {dataset.dataType === 'external_catalog' && (
-          <p className="mt-2 text-xs">외부 포털에서는 메타데이터만 연합해 옵니다. 원본은 원천 포털에서 확인하세요.</p>
+          <p className="mt-2 text-xs">외부 포털에서는 메타데이터만 연계해 옵니다. 원본은 원천 포털에서 확인해 주세요.</p>
         )}
       </div>
     )
@@ -39,8 +39,8 @@ export function PreviewTab({ dataset }: { dataset: Dataset }) {
   return (
     <div className="space-y-2">
       <PlannedSection feature="w1.fileTime" title="파일 시점 선택·비교 (정형)" />
-      <p className="text-xs text-muted-foreground">
-        {data.table} 상위 {data.items.length}건 (전체 {dataset.item_count?.toLocaleString() ?? '—'}건)
+      <p className="text-xs text-muted-foreground" title={data.table ?? undefined}>
+        {data.items.length}건 미리보기 (전체 {dataset.item_count?.toLocaleString() ?? '—'}건)
       </p>
       <div className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">

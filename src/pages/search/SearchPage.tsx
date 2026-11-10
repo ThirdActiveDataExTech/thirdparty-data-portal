@@ -18,10 +18,17 @@ import { PlannedButton } from '@/components/common/NotReady'
 type Mode = 'keyword' | 'natural' | 'content'
 
 // 실제 수집된 데이터에서 고른 예시다. 검색 기록을 남기지 않으므로 '인기 검색어'라고 부르지 않는다.
+// 로그인하지 않은 방문자는 전체 공개 데이터셋만 보므로, 그 범위에서 결과가 나오는 것으로 골랐다.
 const EXAMPLES: Record<Mode, string[]> = {
-  keyword: ['전기차', '반도체', '패션', '건강'],
-  natural: ['전기차 충전 인프라 수요를 알고 싶다', '반도체 업계 최근 동향', '패션 소비 트렌드'],
-  content: ['치질 수술 후 회복', 'HBM 반도체', '전기차 충전 요금'],
+  keyword: ['패션', '디지털가전', '뉴스', '건강'],
+  natural: ['반도체 메모리 관련 뉴스', '패션 트렌드와 성별 연령 분포', '쓰레기를 줄이는 생활', '암 건강 정보 영상'],
+  content: [],
+}
+// 콘텐츠검색은 고른 콘텐츠 종류(영상·뉴스·블로그)에 맞는 예시를 보여 준다
+const CONTENT_EXAMPLES: Record<ItemSource, string[]> = {
+  video: ['치질 수술 후 회복', '암 예방 식습관'],
+  news: ['HBM 반도체', '양자컴퓨터'],
+  blog: ['홈트레이닝 루틴', '쓰레기 줄이기'],
 }
 
 const ITEM_SOURCES: { value: ItemSource; label: string }[] = [
@@ -97,8 +104,8 @@ export function SearchPage() {
         </div>
         <p className="text-xs text-muted-foreground">
           {mode === 'keyword' && '데이터셋의 제목·설명·키워드에서 찾습니다. 왼쪽 필터를 함께 쓸 수 있습니다.'}
-          {mode === 'natural' && '문장의 의미와 형태소 키워드를 함께 봅니다(하이브리드 검색). 결과는 관련도 순입니다.'}
-          {mode === 'content' && '데이터셋 안의 영상·기사·글 하나하나를 찾습니다. 영상은 AI 요약을 함께 보여 줍니다.'}
+          {mode === 'natural' && '문장의 의미와 핵심 낱말을 함께 봅니다(하이브리드 검색). 결과는 관련도 순입니다.'}
+          {mode === 'content' && '데이터셋 안의 영상·기사·글을 하나씩 찾습니다. 영상은 AI 요약을 함께 보여 드립니다.'}
         </p>
 
         <div className="flex gap-2">
@@ -117,7 +124,7 @@ export function SearchPage() {
             </select>
           )}
           <Input
-            placeholder={mode === 'natural' ? '찾고 싶은 데이터를 문장으로 입력하세요' : '검색어를 입력하세요'}
+            placeholder={mode === 'natural' ? '찾고 싶은 데이터를 문장으로 입력해 주세요' : '검색어를 입력해 주세요'}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && run()}
@@ -135,7 +142,7 @@ export function SearchPage() {
           <PlannedButton feature="search.fieldWeight" variant="ghost">필드 가중치</PlannedButton>
           <PlannedButton feature="search.saved" variant="ghost">검색 조건 저장</PlannedButton>
           <span className="text-xs text-muted-foreground mx-1">예시</span>
-          {EXAMPLES[mode].map((k) => (
+          {(mode === 'content' ? CONTENT_EXAMPLES[itemSource] : EXAMPLES[mode]).map((k) => (
             <Badge
               key={k}
               variant="outline"
@@ -176,7 +183,7 @@ export function SearchPage() {
 
           {mode === 'natural' &&
             (!submitted ? (
-              <Empty>찾고 싶은 데이터를 문장으로 입력하세요.</Empty>
+              <Empty>찾고 싶은 데이터를 문장으로 입력해 주세요.</Empty>
             ) : (
               <Results loading={natural.isLoading} error={natural.error}>
                 <SearchEvidence tokens={natural.tokens} rarest={natural.rarest} />
@@ -186,7 +193,7 @@ export function SearchPage() {
 
           {mode === 'content' &&
             (!submitted ? (
-              <Empty>영상·기사·글에서 찾을 내용을 입력하세요.</Empty>
+              <Empty>영상·기사·글에서 찾을 내용을 입력해 주세요.</Empty>
             ) : (
               <Results loading={content.isLoading} error={content.error}>
                 {content.data && (
@@ -196,7 +203,7 @@ export function SearchPage() {
                       {ITEM_SOURCES.find((s) => s.value === itemSource)?.label} {content.data.total}건
                     </p>
                     {content.data.items.length === 0 ? (
-                      <Empty>결과가 없습니다.</Empty>
+                      <Empty>결과가 없습니다. 다른 표현으로 다시 찾아 주세요.</Empty>
                     ) : (
                       content.data.items.map((it, i) => <ItemResultCard key={it.id} item={it} rank={i + 1} />)
                     )}

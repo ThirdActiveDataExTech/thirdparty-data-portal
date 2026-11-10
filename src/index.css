@@ -7,34 +7,41 @@
     --background: 0 0% 100%;
     --foreground: 222 47% 11%;
 
+    /* 페이지 바탕 — 흰 카드가 떠 보이도록 아주 옅은 청회색 */
+    --canvas: 220 33% 98.4%;
+
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    /* Primary: brand blue #1E5AA8 */
-    --primary: 211 68% 38%;
+    /* Primary: 브랜드 블루(#1E5AA8)를 조금 더 맑게 */
+    --primary: 216 76% 44%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 40% 96%;
+    /* 히어로·푸터·관리자 상단에 쓰는 짙은 남색 */
+    --navy: 222 64% 13%;
+    --navy-soft: 221 50% 20%;
+
+    --secondary: 220 33% 96%;
     --secondary-foreground: 222 47% 11%;
 
     /* Accent: brand orange #F5A623 */
     --accent: 36 91% 58%;
     --accent-foreground: 222 47% 11%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted: 220 33% 96%;
+    --muted-foreground: 218 14% 46%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 211 68% 38%;
+    --border: 220 20% 90%;
+    --input: 220 18% 87%;
+    --ring: 216 76% 44%;
 
-    --radius: 0.5rem;
+    --radius: 0.625rem;
   }
 }
 
@@ -42,7 +49,38 @@
   * {
     @apply border-border;
   }
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-canvas text-foreground;
+    letter-spacing: -0.01em;
+    word-break: keep-all;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.025em;
+  }
+  ::selection {
+    background: hsl(var(--primary) / 0.16);
+  }
+  /* 숫자는 고정폭 — 표·통계 카드에서 자릿수가 흔들리지 않게 */
+  .tabular, td, .font-num {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  /* 섹션 제목 위의 작은 머리말 */
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.12em] text-primary;
+  }
+  /* 떠 있는 흰 카드 — 기본 카드보다 한 단계 강조 */
+  .surface {
+    @apply rounded-xl border border-border/70 bg-card shadow-card;
+  }
+  .surface-hover {
+    @apply transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lift;
   }
 }

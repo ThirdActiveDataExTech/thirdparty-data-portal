@@ -1,5 +1,6 @@
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { ArrowLeft, LogOut, Map, ShieldCheck } from 'lucide-react'
+import { BrandMark } from '@/components/layout/Header'
 import { Breadcrumb } from '@/components/layout/Breadcrumb'
 import { NotReadyProvider } from '@/components/common/NotReady'
 import { ADMIN_NAV } from '@/lib/constants'
@@ -21,10 +22,10 @@ export function AdminLayout() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center">
         <ShieldCheck className="h-8 w-8 text-muted-foreground" />
-        <p className="font-semibold">관리자만 들어올 수 있습니다</p>
-        <p className="text-sm text-muted-foreground">{user.name}({user.id})은 사용자 계정입니다.</p>
+        <p className="font-semibold">관리자만 이용할 수 있는 페이지입니다</p>
+        <p className="text-sm text-muted-foreground">{user.name} 님은 일반 사용자 계정으로 로그인되어 있습니다. 관리자 계정으로 다시 로그인해 주세요.</p>
         <div className="flex gap-2">
-          <Link to="/" className="rounded border px-3 py-1.5 text-sm">사용자 포털로</Link>
+          <Link to="/" className="rounded border px-3 py-1.5 text-sm">포털 홈으로</Link>
           <button onClick={logout} className="rounded border px-3 py-1.5 text-sm">다른 계정으로 로그인</button>
         </div>
       </div>
@@ -40,13 +41,13 @@ export function AdminLayout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-primary-foreground">
         본문 바로가기
       </a>
-      <div className="min-h-screen flex flex-col bg-muted/30">
-        <header className="sticky top-0 z-40 border-b bg-slate-900 text-slate-100">
+      <div className="min-h-screen flex flex-col bg-canvas">
+        <header className="sticky top-0 z-40 border-b border-white/10 bg-navy text-slate-100">
           <div className="flex h-14 items-center justify-between gap-4 px-4">
             <Link to="/admin" className="flex items-center gap-2 shrink-0">
-              <span className="flex h-7 w-7 items-center justify-center rounded bg-primary text-xs font-bold text-primary-foreground">TE</span>
-              <span className="font-bold">ThirdEye</span>
-              <span className="rounded bg-amber-500/90 px-1.5 py-0.5 text-[11px] font-semibold text-slate-900">관리자</span>
+              <BrandMark className="h-8 w-8" />
+              <span className="font-bold tracking-tight">ThirdEye</span>
+              <span className="rounded-full bg-amber-400/90 px-2 py-0.5 text-[11px] font-semibold text-slate-900">관리자</span>
             </Link>
             <div className="flex items-center gap-4 text-sm">
               <Link to="/roadmap" className="hidden sm:flex items-center gap-1 text-slate-300 hover:text-white">
@@ -58,7 +59,7 @@ export function AdminLayout() {
               <button onClick={logout} className="flex items-center gap-1 text-slate-300 hover:text-white">
                 <LogOut className="h-4 w-4" />로그아웃
               </button>
-              <Link to="/" className="flex items-center gap-1 rounded border border-slate-600 px-2.5 py-1 text-slate-200 hover:bg-slate-800">
+              <Link to="/" className="flex items-center gap-1 rounded-full border border-white/15 px-3 py-1 text-slate-200 transition-colors hover:bg-white/10">
                 <ArrowLeft className="h-4 w-4" />사용자 포털
               </Link>
             </div>

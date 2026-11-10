@@ -18,7 +18,7 @@ export function RelationGraphPage() {
   const { data, isLoading, error } = useQuery({ queryKey: ['graph', id, hops], queryFn: () => getGraph(id, hops, 5), enabled: !!id })
 
   if (isLoading) return <div className="container py-16 text-center text-muted-foreground">불러오는 중...</div>
-  if (error || !data) return <div className="container py-16 text-center text-destructive">불러오지 못했습니다</div>
+  if (error || !data) return <div className="container py-16 text-center text-destructive">관계 지도를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>
 
   const allTypes = [...new Set(data.edges.map((e) => e.relation_type))]
   const edges = data.edges.filter((e) => !types.length || types.includes(e.relation_type))

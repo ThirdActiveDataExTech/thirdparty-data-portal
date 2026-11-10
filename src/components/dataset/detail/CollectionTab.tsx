@@ -6,6 +6,7 @@ import { RunButton } from '@/components/dataset/DatasetActions'
 import { TrendChart } from '@/components/dataset/TrendChart'
 import type { Dataset } from '@/types/dataset'
 import { PlannedSection } from '@/components/common/NotReady'
+import { periodLabel, registryStatusLabel, runActorLabel, runKindLabel, runStatusLabel } from '@/lib/labels'
 
 const t = (v?: string | null) => (v ? v.slice(0, 16).replace('T', ' ') : '—')
 
@@ -32,16 +33,19 @@ export function CollectionTab({ dataset, manage = false }: { dataset: Dataset; m
         </div>
         {!reg ? (
           <p className="text-sm text-muted-foreground">
-            수집 대상이 아닙니다{dataset.dataType === 'external_catalog' && ' — 외부 포털에서 메타데이터만 연합해 옵니다'}.
+            {dataset.dataType === 'external_catalog'
+              ? '수집 대상이 아닙니다. 외부 포털의 메타데이터만 연계해 옵니다.'
+              : '수집 대상이 아닙니다.'}
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm md:grid-cols-2">
-            <KV k="상태" v={<Badge variant={reg.status === 'active' ? 'success' : 'outline'}>{reg.status}</Badge>} />
-            <KV k="갱신 주기" v={dataset.accrual_periodicity || '—'} />
+            <KV k="상태" v={<Badge variant={reg.status === 'active' ? 'success' : 'outline'} title={reg.status}>{registryStatusLabel(reg.status)}</Badge>} />
+            <KV k="갱신 주기" v={<span title={dataset.accrual_periodicity || undefined}>{periodLabel(dataset.accrual_periodicity)}</span>} />
             <KV k="마지막 수집" v={t(reg.last_collected_at)} />
             <KV k="다음 예정" v={t(reg.next_collect_at)} />
             <KV k="아이템 / 누적 행" v={`${reg.item_count?.toLocaleString() ?? '—'} / ${reg.row_count?.toLocaleString() ?? '—'}`} />
-            <KV k="원본 저장 위치" v={<code className="text-xs">{reg.s3_raw_prefix ?? '—'}</code>} />
+            {/* 저장소 경로는 내부 정보라 관리자 화면에서만 보인다 */}
+            {manage && <KV k="원본 저장 위치" v={<code className="text-xs">{reg.s3_raw_prefix ?? '—'}</code>} />}
             {reg.cause && (
               <KV k="실패 원인" v={<span className="text-destructive">
                 <b>{reg.cause.label}</b> — {manage ? reg.cause.admin_action : reg.cause.user_message}
@@ -73,11 +77,11 @@ export function CollectionTab({ dataset, manage = false }: { dataset: Dataset; m
               {data.runs.map((r, i) => (
                 <tr key={i} className="border-t">
                   <td className="py-1.5">{t(r.started_at)}</td>
-                  <td>{r.activity_type}</td>
-                  <td className="text-muted-foreground">{r.triggered_by ?? '—'}</td>
+                  <td title={r.activity_type}>{runKindLabel(r.activity_type)}</td>
+                  <td className="text-muted-foreground" title={r.triggered_by ?? undefined}>{runActorLabel(r.triggered_by)}</td>
                   <td className="text-right">{r.rows_affected?.toLocaleString() ?? '—'}</td>
                   <td className="text-right">
-                    <Badge variant={r.status === 'success' ? 'success' : 'outline'}>{r.status}</Badge>
+                    <Badge variant={r.status === 'success' ? 'success' : 'outline'} title={r.status}>{runStatusLabel(r.status)}</Badge>
                   </td>
                 </tr>
               ))}
@@ -107,7 +111,7 @@ export function CollectionTab({ dataset, manage = false }: { dataset: Dataset; m
             </div>
             {(trend.observations?.length ?? 0) < 7 && (
               <p className="text-xs text-amber-700 md:col-span-2">
-                관측일이 {trend.observations?.length ?? 0}일뿐입니다 — 시계열 기반 관계(공변동)를 계산하기에는 짧습니다. 수집이 주기적으로 돌아야 쌓입니다.
+                관측일이 {trend.observations?.length ?? 0}일입니다. 시계열 기반 관계(공변동)를 계산하려면 주기적인 수집으로 관측일이 더 쌓여야 합니다.
               </p>
             )}
           </div>

@@ -17,6 +17,8 @@ import { ApiError } from '@/services/api'
 import { useAuth } from '@/hooks/useAuth'
 import { checkMyRegistration, registerMyDataset, suggestCategory, type Suggestion } from '@/services/myService'
 import { useQueryClient } from '@tanstack/react-query'
+import { periodLabel } from '@/lib/labels'
+import { CategoryPicker } from '@/pages/my/CategoryPicker'
 
 // 비정형 데이터셋 등록 — 원천 5종을 한 화면으로.
 // 입력 명세: metadata-ingestion docs/api/01_Dataset_Registration_Scenario.md
@@ -36,19 +38,19 @@ const SOURCE: Record<RegisterSourceType, { title: string; subjectLabel: string; 
   video: {
     title: 'YouTube',
     subjectLabel: '수집 대상 (한 줄에 하나)',
-    subjectHint: '채널 URL(/@핸들, /channel/UC…), 영상 URL, 영상 ID. 핸들은 서버가 채널 ID로 바꿔 저장합니다. Shorts 제외',
+    subjectHint: '채널 URL(/@핸들, /channel/UC…), 영상 URL, 영상 ID를 입력해 주세요. 핸들은 채널 ID로 바꿔 저장하며, Shorts 영상은 수집하지 않습니다',
     creds: [['youtube_api_key', 'YouTube API Key']],
   },
   news: {
     title: '네이버 뉴스',
     subjectLabel: '검색어 (한 줄에 하나 또는 쉼표)',
-    subjectHint: '검색어 집합이 곧 수집 단위입니다. 같은 집합으로 다시 등록하면 중복으로 잡힙니다',
+    subjectHint: '입력한 검색어 묶음 단위로 수집합니다. 같은 검색어 묶음으로 다시 등록하면 중복으로 안내됩니다',
     creds: [['naver_client_id', 'Client ID'], ['naver_client_secret', 'Client Secret']],
   },
   blog: {
     title: '네이버 블로그',
     subjectLabel: '검색어 (한 줄에 하나 또는 쉼표)',
-    subjectHint: '검색어 집합이 곧 수집 단위입니다',
+    subjectHint: '입력한 검색어 묶음 단위로 수집합니다',
     creds: [['naver_client_id', 'Client ID'], ['naver_client_secret', 'Client Secret']],
   },
   shopping_insight: {
@@ -65,14 +67,14 @@ const SOURCE: Record<RegisterSourceType, { title: string; subjectLabel: string; 
   },
 }
 
-const PERIODS: [string, string][] = [['P1D', '매일'], ['P3D', '3일마다'], ['P7D', '매주'], ['P14D', '2주마다'], ['P30D', '매월']]
+const PERIODS = ['P1D', 'P3D', 'P7D', 'P14D', 'P30D']
 
 const split = (s: string) => s.split(/[\n,]/).map((x) => x.trim()).filter(Boolean)
 
 const VIS_HELP: Record<'ORG' | 'PUBLIC' | 'PRIVATE', string> = {
-  ORG: '같은 기관 사용자에게만 보입니다 (비로그인 방문자에게는 보이지 않습니다)',
+  ORG: '같은 기관 사용자에게만 보입니다(로그인하지 않은 방문자에게는 보이지 않습니다)',
   PUBLIC: '로그인하지 않은 방문자를 포함해 모두에게 보입니다',
-  PRIVATE: '나만 봅니다(관리자 제외). 다른 사람의 검색·목록에 나오지 않습니다',
+  PRIVATE: '본인과 관리자만 볼 수 있습니다. 다른 사용자의 검색·목록에는 나오지 않습니다',
 }
 
 export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user' }) {
@@ -146,7 +148,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
   // 추천은 제목·설명·키워드로 계산한다. 셋이 바뀌면 이전 추천은 무효
   const textSig = JSON.stringify([title.trim(), description.trim(), input.keywords])
   async function onSuggest() {
-    if (!title.trim() && !description.trim()) return toast.error('제목이나 설명을 먼저 넣어 주세요')
+    if (!title.trim() && !description.trim()) return toast.error('제목이나 설명을 먼저 입력해 주세요')
     setSuggesting(true)
     try {
       const r = await suggestCategory({ title: title.trim(), description: description.trim(), keywords: input.keywords ?? [] })
@@ -170,7 +172,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
         category: picked, shown_suggestions: picked.length ? suggestions ?? [] : undefined,
       })
       qc.invalidateQueries({ queryKey: ['my-datasets'] })
-      toast.success(`등록했습니다. 첫 수집 전(대기)입니다${r.category.length ? '' : ' — 분류는 My Catalog에서 정할 수 있습니다'}`)
+      toast.success(`등록했습니다. 첫 수집을 기다리고 있습니다${r.category.length ? '' : '. 분류는 My Catalog에서 정할 수 있습니다'}`)
       navigate('/mypage')
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : String(e))
@@ -181,13 +183,13 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
 
   function onRegister() {
     if (!title.trim() || !description.trim()) return toast.error('제목과 설명은 필수입니다')
-    if (!input.keywords?.length) return toast.error('키워드를 1개 이상 넣어 주세요 — 비우면 키워드 검색·관계에서 빠집니다')
+    if (!input.keywords?.length) return toast.error('키워드를 1개 이상 입력해 주세요. 키워드가 없으면 키워드 검색과 관계 분석에서 제외됩니다')
     if (isUser) return void onRegisterUser()
     register.mutate(
       { ...input, allow_duplicate: allowDup },
       {
         onSuccess: (r) => {
-          toast.success('등록했습니다. 아직 수집 전(pending)입니다 — 상세에서 "지금 수집"을 누르세요')
+          toast.success('등록했습니다. 상세 화면에서 "지금 수집"을 누르면 바로 수집합니다')
           navigate(`/admin/datasets/${encodeURIComponent(r.dataset_id)}`)
         },
         onError: (e) => toast.error(e instanceof ApiError ? e.message : String(e)),
@@ -206,8 +208,8 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
         <h1 className="text-xl font-bold">{meta.title} 데이터셋 등록</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {isUser
-            ? <>등록하면 수집 대기 상태가 되고, 수집 주기에 맞춰 자동으로 모읍니다. 진행 상황은 My Catalog의 "내가 등록한 데이터"에서 봅니다. 등록자: <b>{authUser?.name}</b> ({authUser?.org_name})</>
-            : '등록하면 수집 대기(pending) 상태가 됩니다. 실제 수집은 등록 뒤 상세 화면의 "지금 수집" 또는 스케줄러가 합니다.'}
+            ? <>등록하면 수집 대기 상태가 되고, 수집 주기에 맞춰 자동으로 모읍니다. 진행 상황은 My Catalog의 "내가 등록한 데이터"에서 확인할 수 있습니다. 등록자: <b>{authUser?.name}</b> ({authUser?.org_name})</>
+            : '등록하면 수집 대기 상태가 됩니다. 상세 화면에서 \'지금 수집\'을 누르거나, 정해진 주기에 맞춰 자동으로 수집합니다.'}
         </p>
         {isUser && (
           <div className="mt-3 flex flex-wrap gap-1.5">
@@ -231,14 +233,14 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
             value={description} onChange={(e) => setDescription(e.target.value)} />
         </Field>
         <Field label={`키워드 * ${isQuery ? '(검색어로 미리 채움, 수정 가능)' : ''}`}
-          hint={st === 'video' ? '채널 ID만으로는 주제를 알 수 없어 필수입니다. 영상 태그로 대신 채우지 않습니다' : '쉼표로 구분'}>
+          hint={st === 'video' ? '채널 ID만으로는 주제를 알 수 없어 꼭 입력해야 합니다' : '쉼표(,)로 구분해 주세요'}>
           <Input value={shownKeywords} onChange={(e) => { setKeywordsTouched(true); setKeywords(e.target.value) }} />
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="수집 주기">
             <select className="w-full rounded-md border bg-background px-3 py-2 text-sm" value={periodicity}
               onChange={(e) => setPeriodicity(e.target.value)}>
-              {PERIODS.map(([v, l]) => <option key={v} value={v}>{l} ({v})</option>)}
+              {PERIODS.map((v) => <option key={v} value={v}>{periodLabel(v)}</option>)}
             </select>
           </Field>
           <Field label="공개 범위">
@@ -255,7 +257,7 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
           <p className="flex items-start gap-1.5 rounded-md bg-amber-50 p-3 text-xs text-amber-900">
             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
             {st === 'video' ? 'YouTube 약관상 제3자 제공은 Google 사전 승인이 필요합니다.' : '네이버 약관상 외부 배포·상업적 재판매가 금지됩니다.'}{' '}
-            전체 공개로 두어도 포털 안에서 보는 것까지이고, 외부 저장소(HuggingFace 등)·외부 LLM으로 내보낼 수는 없습니다.
+            전체 공개로 설정해도 포털 안에서만 볼 수 있으며, 외부 저장소(HuggingFace 등)나 외부 LLM으로 내보낼 수 없습니다.
           </p>
         )}
       </section>
@@ -266,8 +268,8 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
             <div>
               <h2 className="font-semibold">분류 (선택)</h2>
               <p className="mt-1 text-xs text-muted-foreground">
-                제목·설명·키워드로 추천합니다. 추천일 뿐이라 맞는 것이 없으면 건너뛰세요 — 틀린 분류는 빈 분류보다 나쁩니다.
-                최대 3개, 먼저 고른 것이 대표입니다. 첫 수집 뒤 수집된 내용으로 추천을 다시 계산해 알려 드립니다.
+                제목·설명·키워드를 바탕으로 분류를 추천합니다. 알맞은 분류가 없으면 선택하지 않아도 됩니다.
+                최대 3개까지 선택할 수 있으며, 처음 선택한 분류가 대표 분류가 됩니다. 첫 수집이 끝나면 수집된 내용으로 다시 추천해 드립니다.
               </p>
             </div>
             <Button type="button" variant="outline" size="sm" onClick={onSuggest} disabled={suggesting}>
@@ -275,20 +277,11 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
               {suggestions ? '다시 추천' : '추천 보기'}
             </Button>
           </div>
-          {suggestions && suggestSig !== textSig && <p className="text-xs text-amber-700">제목·설명·키워드가 바뀌었습니다. 다시 추천을 받아 보세요</p>}
+          {suggestions && suggestSig !== textSig && <p className="text-xs text-amber-700">제목·설명·키워드가 바뀌었습니다. [다시 추천]을 눌러 주세요</p>}
           {suggestions && (suggestions.length ? (
-            <div className="space-y-1.5">
-              {suggestions.map((sg) => (
-                <label key={sg.category} className="flex cursor-pointer items-center gap-3 text-sm">
-                  <input type="checkbox" checked={picked.includes(sg.category)} onChange={() => togglePick(sg.category)} />
-                  <span className="w-5 text-xs text-muted-foreground">{sg.rank}</span>
-                  <span>{sg.category}</span>
-                  {picked[0] === sg.category && <span className="text-[10px] text-primary">대표</span>}
-                </label>
-              ))}
-            </div>
-          ) : <p className="text-sm text-muted-foreground">추천할 분류가 없습니다. 건너뛰어도 됩니다.</p>)}
-          <p className="text-xs text-muted-foreground">{picked.length ? `고른 분류: ${picked.join(', ')}` : '고르지 않으면 분류 없이 등록됩니다.'}</p>
+            <CategoryPicker suggestions={suggestions} picked={picked} onToggle={togglePick} />
+          ) : <p className="text-sm text-muted-foreground">추천할 분류가 없습니다. 분류 없이 등록해도 됩니다.</p>)}
+          <p className="text-xs text-muted-foreground">{picked.length ? `선택한 분류 ${picked.length}/3 · 대표 분류: ${picked[0]}` : '선택하지 않으면 분류 없이 등록됩니다.'}</p>
         </section>
       )}
 
@@ -299,13 +292,13 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
             value={subjects} onChange={(e) => setSubjects(e.target.value)} />
         </Field>
         {(st === 'shopping_insight' || st === 'persona_insight') && (
-          <Field label="소급 수집 시작일" hint="최초 수집 때만 의미가 있습니다. 나중에 바꿔도 소급되지 않습니다">
+          <Field label="소급 수집 시작일" hint="첫 수집에만 적용됩니다. 나중에 바꿔도 지난 기간을 다시 수집하지 않습니다">
             <Input type="date" value={temporalStart} onChange={(e) => setTemporalStart(e.target.value)} />
           </Field>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
           {meta.creds.map(([k, label]) => (
-            <Field key={k} label={`${label} (선택)`} hint="비우면 서버 공유 키로 수집합니다. 입력한 키는 암호화 저장되며, 서버에 암호화 키가 없으면 거절됩니다">
+            <Field key={k} label={`${label} (선택)`} hint="비워 두면 서버 공용 키로 수집합니다. 입력한 키는 암호화해 저장합니다">
               <SecretInput value={creds[k] ?? ''} onChange={(e) => setCreds({ ...creds, [k]: e.target.value })} />
             </Field>
           ))}
@@ -316,14 +309,14 @@ export function DatasetRegisterPage({ mode = 'admin' }: { mode?: 'admin' | 'user
             {checking && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
             대상 확인
           </Button>
-          {check && checkedSig !== signature && <span className="text-xs text-amber-700">입력이 바뀌었습니다. 다시 확인하세요</span>}
+          {check && checkedSig !== signature && <span className="text-xs text-amber-700">입력값이 바뀌었습니다. [대상 확인]을 다시 눌러 주세요</span>}
         </div>
 
         {check && checkedSig === signature && <CheckReport check={check} />}
         {needsDupAck && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={allowDup} onChange={(e) => setAllowDup(e.target.checked)} />
-            같은 수집 조건의 데이터셋이 있다는 것을 알고 등록합니다
+            같은 수집 조건의 데이터셋이 있다는 것을 확인했으며, 그대로 등록합니다
           </label>
         )}
       </section>

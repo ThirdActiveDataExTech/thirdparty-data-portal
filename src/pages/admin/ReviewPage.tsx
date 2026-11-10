@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { decideRelation, getReview } from '@/services/adminService'
 import { relationLabel, STATUS_TEXT } from '@/lib/relations'
 import { PlannedSection } from '@/components/common/NotReady'
-import { PageHead } from '@/pages/admin/AdminParts'
+import { EmptyState, PageHead } from '@/pages/admin/AdminParts'
 import { Pager } from '@/components/common/Pager'
 
 const PAGE = 20
@@ -30,7 +30,7 @@ export function ReviewPage() {
       await decideRelation(id, action)
       qc.setQueryData(['review', status], (d: typeof data) => d && { items: d.items.filter((r) => r.id !== id) })
       qc.invalidateQueries({ queryKey: ['dataset'] })
-      toast.success(STATUS_TEXT[action])
+      toast.success(action === 'PENDING' ? '검토 대기로 되돌렸습니다' : `${STATUS_TEXT[action]} 처리했습니다`)
     } catch (e) {
       toast.error((e as Error).message)
     }
@@ -38,7 +38,7 @@ export function ReviewPage() {
 
   return (
     <div className="container max-w-5xl space-y-5 py-8">
-      <PageHead title="관계 검토" desc={`근거를 보고 승인·거부합니다 · ${items.length}건`} right={
+      <PageHead title="관계 검토" desc={`자동으로 찾은 데이터셋 간 관계를 근거와 함께 보고 승인하거나 거부합니다. 현재 ${items.length.toLocaleString()}건입니다.`} right={
         <div className="flex gap-2 text-sm">
           <select className="rounded-md border bg-background px-2 py-1.5" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
             <option value="PENDING">검토 대기</option><option value="APPROVED">승인됨</option><option value="REJECTED">거부됨</option>
@@ -49,7 +49,7 @@ export function ReviewPage() {
         </div>} />
 
       {isLoading && <p className="text-center text-sm text-muted-foreground">불러오는 중...</p>}
-      {!isLoading && !items.length && <p className="rounded-md border border-dashed p-10 text-center text-sm text-muted-foreground">해당하는 관계가 없습니다.</p>}
+      {!isLoading && !items.length && <EmptyState>해당하는 관계가 없습니다.</EmptyState>}
 
       <div className="space-y-2">
         {shown.map((r) => {
@@ -64,13 +64,14 @@ export function ReviewPage() {
                 </div>
                 <div className="flex gap-1">
                   <Badge variant="secondary">{relationLabel(r.relation_type)}</Badge>
-                  <Badge variant="outline">{r.score.toFixed(3)}</Badge>
+                  <Badge variant="outline" title="관계 점수(0~1)">점수 {r.score.toFixed(2)}</Badge>
                 </div>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
-                {ev.cosine != null && <span>코사인 {ev.cosine}</span>}
-                {ev.jaccard != null && <span>· 자카드 {ev.jaccard}</span>}
-                {ev.model && <span>· {ev.model}</span>}
+                {ev.cosine != null && <span title="cosine">의미 유사도 {Number(ev.cosine).toFixed(2)}</span>}
+                {ev.jaccard != null && <span title="jaccard">· 키워드 겹침 {Number(ev.jaccard).toFixed(2)}</span>}
+                {ev.model && <span className="font-mono text-[10px] text-muted-foreground/70">· {ev.model}</span>}
+                {!!ev.shared_keywords?.length && <span className="ml-1">· 공통 키워드</span>}
                 {ev.shared_keywords?.slice(0, 10).map((k) => <span key={k} className="rounded bg-secondary px-1.5 py-0.5 text-foreground">{k}</span>)}
               </div>
               <div className="mt-3 flex gap-2">

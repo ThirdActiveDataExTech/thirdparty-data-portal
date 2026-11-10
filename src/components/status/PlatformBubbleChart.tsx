@@ -77,22 +77,34 @@ function layoutBubbles(data: PlatformStatusItem[]): BubbleLayout[] {
 }
 
 function splitLabel(name: string, r: number): string[] {
-  if (name.length <= 6 || r >= 70) return [name]
+  if (name.length <= 6 || (r >= 70 && name.length <= 10)) return [name]
   if (name === '공공데이터포털') return ['공공데이터', '포털']
   if (name === 'Naver News') return ['Naver', 'News']
   if (name === 'Naver Blog') return ['Naver', 'Blog']
+  // 띄어쓰기가 있으면 두 줄로 나눈다(예: 캐나다 공공데이터 포털)
+  const words = name.split(' ')
+  if (words.length > 1) {
+    const mid = Math.floor(words.length / 2)
+    return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')]
+  }
   return [name]
 }
 
 export function PlatformBubbleChart({ data }: PlatformBubbleChartProps) {
   const bubbles = layoutBubbles(data)
-  const width = 560
-  const height = 340
+  // 배치 결과가 고정 캔버스를 벗어나면 잘린다 — 버블 경계에 맞춰 viewBox를 잡는다
+  const pad = 8
+  const minX = Math.min(0, ...bubbles.map((b) => b.cx - b.r - pad))
+  const minY = Math.min(0, ...bubbles.map((b) => b.cy - b.r - pad))
+  const maxX = Math.max(560, ...bubbles.map((b) => b.cx + b.r + pad))
+  const maxY = Math.max(340, ...bubbles.map((b) => b.cy + b.r + pad))
+  const width = maxX - minX
+  const height = maxY - minY
 
   return (
     <div className="w-full">
       <svg
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={`${minX} ${minY} ${width} ${height}`}
         className="mx-auto h-auto w-full max-w-xl"
         role="img"
         aria-label="플랫폼별 연계 현황 버블 차트"
@@ -101,13 +113,13 @@ export function PlatformBubbleChart({ data }: PlatformBubbleChartProps) {
           const lines = splitLabel(b.name, b.r)
           const fontSize = b.r >= 80 ? 14 : b.r >= 55 ? 12 : 11
           const lineH = fontSize + 2
-          const startY = b.cy - ((lines.length - 1) * lineH) / 2
+          const startY = b.cy - (lines.length * lineH) / 2
 
           return (
             <g key={b.id}>
               <circle cx={b.cx} cy={b.cy} r={b.r} fill="#A8D4F5">
                 <title>
-                  {b.name}: {b.count.toLocaleString()}건
+                  {b.name}: 데이터셋 {b.count.toLocaleString()}개
                 </title>
               </circle>
               {lines.map((line, idx) => (
@@ -124,6 +136,17 @@ export function PlatformBubbleChart({ data }: PlatformBubbleChartProps) {
                   {line}
                 </text>
               ))}
+              <text
+                x={b.cx}
+                y={startY + lines.length * lineH + 2}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="#1E5AA8"
+                fontSize={fontSize}
+                fontWeight={700}
+              >
+                {b.count.toLocaleString()}개
+              </text>
             </g>
           )
         })}
@@ -131,7 +154,7 @@ export function PlatformBubbleChart({ data }: PlatformBubbleChartProps) {
 
       <div className="mt-1 flex items-center justify-center gap-2 text-xs text-muted-foreground">
         <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#A8D4F5]" />
-        건수
+        데이터셋 수
       </div>
     </div>
   )

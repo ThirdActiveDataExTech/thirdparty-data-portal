@@ -17,7 +17,7 @@ export function MyCatalogPage() {
     <div className="container max-w-6xl space-y-6 py-8">
       <div>
         <h1 className="text-xl font-bold">My Catalog</h1>
-        <p className="mt-1 text-sm text-muted-foreground">내가 등록한 데이터의 수집 현황과 분류, 최근 본·관심 데이터를 봅니다.</p>
+        <p className="mt-1 text-sm text-muted-foreground">내가 등록한 데이터의 수집 현황과 분류, 최근 본 데이터와 관심 데이터를 확인할 수 있습니다.</p>
       </div>
       <Tabs defaultValue="mine">
         <TabsList>
@@ -28,18 +28,21 @@ export function MyCatalogPage() {
           <MyDatasetsPanel />
         </TabsContent>
         <TabsContent value="viewed" className="mt-4 space-y-6">
-          <p className="text-xs text-muted-foreground">최근 본 데이터와 관심 데이터는 로그인이 없어 이 브라우저에만 저장됩니다.</p>
+          <p className="text-xs text-muted-foreground">최근 본 데이터와 관심 데이터는 이 브라우저에만 저장됩니다.</p>
           <div className="grid gap-4 md:grid-cols-2">
             <List title="최근 본 데이터" icon={<History className="h-4 w-4" />} items={recent.items} onClear={recent.clear} empty="최근에 본 데이터셋이 없습니다." />
-            <List title="관심 데이터" icon={<Heart className="h-4 w-4" />} items={fav.items} empty="상세 화면의 ♡ 관심 버튼으로 담을 수 있습니다." />
+            <List title="관심 데이터" icon={<Heart className="h-4 w-4" />} items={fav.items} empty="데이터셋 상세 화면의 ♡ 관심 버튼으로 담을 수 있습니다." />
           </div>
         </TabsContent>
       </Tabs>
-      <div className="grid gap-3 md:grid-cols-3">
-        <PlannedSection feature="my.requests" />
-        <PlannedSection feature="my.reviews" />
-        <PlannedSection feature="my.extracted" />
-      </div>
+      <section className="space-y-2 border-t pt-5 opacity-80" aria-label="준비 중인 기능">
+        <h2 className="text-xs font-medium text-muted-foreground">준비 중인 기능</h2>
+        <div className="grid gap-3 md:grid-cols-3">
+          <PlannedSection feature="my.requests" />
+          <PlannedSection feature="my.reviews" />
+          <PlannedSection feature="my.extracted" />
+        </div>
+      </section>
     </div>
   )
 }

@@ -13,7 +13,8 @@ import { Pager } from '@/components/common/Pager'
 
 const PAGE = 15
 const ORIGIN: Record<string, string> = { admin: '관리자', user: '사용자', external: '외부 연합' }
-const VIS: Record<string, string> = { PUBLIC: '공개', ORG: '기관', PRIVATE: '비공개' }
+const VIS: Record<string, string> = { PUBLIC: '전체 공개', ORG: '기관 내부', PRIVATE: '비공개' }
+const PARTY: Record<string, string> = { '1st': '기관 보유', '3rd': '외부 원천' }
 
 // 총괄 관리자 시점 — 모든 데이터셋. (목업은 '연세의료원' 기관 필터라 관리자에겐 빈 목록이었다)
 export function DatasetListPage() {
@@ -37,7 +38,7 @@ export function DatasetListPage() {
       <div className="mb-6 flex items-start justify-between">
         <div>
           <h1 className="text-xl font-bold">데이터셋 관리</h1>
-          <p className="mt-1 text-sm text-muted-foreground">전체 {data?.total ?? '—'}개 · 총괄 관리자 시점</p>
+          <p className="mt-1 text-sm text-muted-foreground">모든 기관의 데이터셋 {data?.total?.toLocaleString() ?? '—'}개를 관리합니다.</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => exportCsv({ keyword, type, origin })}><FileDown className="mr-1.5 h-4 w-4" />목록 CSV</Button>
@@ -48,31 +49,31 @@ export function DatasetListPage() {
       </div>
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Input placeholder="제목·설명·키워드" value={keyword} onChange={(e) => reset(() => setKeyword(e.target.value))} className="max-w-xs" />
-        <select className="rounded-md border bg-background px-2 text-sm" value={type} onChange={(e) => reset(() => setType(e.target.value))}>
+        <Input placeholder="제목·설명·키워드로 찾기" value={keyword} onChange={(e) => reset(() => setKeyword(e.target.value))} className="h-9 max-w-xs" />
+        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={type} onChange={(e) => reset(() => setType(e.target.value))}>
           <option value="">모든 유형</option>
           {facets?.source_types.map((f) => <option key={f.value} value={f.value}>{sourceTypeLabel(f.value)} ({f.count})</option>)}
         </select>
-        <select className="rounded-md border bg-background px-2 text-sm" value={origin} onChange={(e) => reset(() => setOrigin(e.target.value))}>
+        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={origin} onChange={(e) => reset(() => setOrigin(e.target.value))}>
           <option value="">모든 등록 주체</option>
           {facets?.origins.map((f) => <option key={f.value} value={f.value}>{ORIGIN[f.value] ?? f.value} ({f.count})</option>)}
         </select>
-        <select className="rounded-md border bg-background px-2 text-sm" value={publisher} onChange={(e) => reset(() => setPublisher(e.target.value))}>
+        <select className="h-9 max-w-[16rem] rounded-md border bg-background px-2 text-sm" value={publisher} onChange={(e) => reset(() => setPublisher(e.target.value))}>
           <option value="">모든 기관</option>
           {facets?.publishers.map((f) => <option key={f.value} value={f.value}>{f.value} ({f.count})</option>)}
         </select>
-        <select className="rounded-md border bg-background px-2 text-sm" value={party} onChange={(e) => reset(() => setParty(e.target.value))}>
-          <option value="">1st·3rd 전체</option>
-          {facets?.parties.map((f) => <option key={f.value} value={f.value}>{f.value === 'none' ? '미지정' : f.value === '1st' ? '1st party (기관 보유)' : '3rd party (외부 원천)'} ({f.count})</option>)}
+        <select className="h-9 rounded-md border bg-background px-2 text-sm" value={party} onChange={(e) => reset(() => setParty(e.target.value))}>
+          <option value="">모든 보유 구분</option>
+          {facets?.parties.map((f) => <option key={f.value} value={f.value}>{f.value === 'none' ? '미지정' : f.value === '1st' ? '기관 보유 (1st party)' : '외부 원천 (3rd party)'} ({f.count})</option>)}
         </select>
       </div>
 
       <div className="overflow-x-auto rounded-md border">
         <table className="w-full text-sm">
-          <thead className="bg-secondary/60 text-left">
+          <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
             <tr>
-              {['제목', '유형', '기관', '분류', '아이템', '등록 주체', '공개', '수정일'].map((h) => (
-                <th key={h} className="whitespace-nowrap px-4 py-2.5 font-medium">{h}</th>
+              {['제목', '유형', '기관', '분류', '아이템', '등록 주체', '공개 범위', '수정일'].map((h) => (
+                <th key={h} className={`whitespace-nowrap px-4 py-2.5 font-medium ${h === '아이템' ? 'text-right' : ''}`}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -87,14 +88,14 @@ export function DatasetListPage() {
               <tr key={d.dataset_id} className="border-t hover:bg-secondary/30">
                 <td className="px-4 py-3">
                   <Link to={`/admin/datasets/${encodeURIComponent(d.dataset_id)}`} className="font-medium hover:text-primary">{d.title}</Link>
-                  <div className="text-[11px] text-muted-foreground">{d.dataset_id}</div>
+                  <div className="break-all font-mono text-[10px] text-muted-foreground/70">{d.dataset_id}</div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-3"><Badge variant="secondary">{DATA_TYPE_LABEL[d.dataType]}</Badge></td>
-                <td className="px-4 py-3 text-xs">{d.publisher}{d.party && <span className="ml-1 text-muted-foreground">· {d.party}</span>}</td>
-                <td className="px-4 py-3 text-xs">{d.category[0] ?? <span className="text-muted-foreground">미확정</span>}</td>
-                <td className="px-4 py-3 text-right">{d.item_count?.toLocaleString() ?? '—'}</td>
+                <td className="px-4 py-3 text-xs">{d.publisher}{PARTY[d.party ?? ''] && <span className="block text-muted-foreground">{PARTY[d.party ?? '']}</span>}</td>
+                <td className="px-4 py-3 text-xs">{d.category[0] ?? <span className="whitespace-nowrap text-muted-foreground/70">미확정</span>}</td>
+                <td className="px-4 py-3 text-right tabular-nums">{d.item_count?.toLocaleString() ?? '—'}</td>
                 <td className="whitespace-nowrap px-4 py-3">{ORIGIN[d.dataset_origin] ?? d.dataset_origin}</td>
-                <td className="px-4 py-3"><Badge variant={d.isPublic ? 'success' : 'outline'}>{VIS[d.visibility] ?? d.visibility}</Badge></td>
+                <td className="whitespace-nowrap px-4 py-3"><Badge variant={d.isPublic ? 'success' : 'outline'} className="whitespace-nowrap">{VIS[d.visibility] ?? d.visibility}</Badge></td>
                 <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">{d.updated_at.slice(0, 10)}</td>
               </tr>
             ))}

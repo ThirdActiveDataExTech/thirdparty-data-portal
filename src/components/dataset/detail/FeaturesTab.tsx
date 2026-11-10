@@ -34,7 +34,7 @@ export function FeaturesTab({ dataset, manage = false }: { dataset: Dataset; man
     return (
       <div className="rounded-md border border-dashed p-8 text-center text-sm text-muted-foreground">
         아직 특징을 추출하지 않았습니다.
-        {dataset.dataType === 'external_catalog' && <p className="mt-1 text-xs">외부 포털 연합분은 아이템이 없어 추출 대상이 아닙니다.</p>}
+        {dataset.dataType === 'external_catalog' && <p className="mt-1 text-xs">외부 포털 데이터셋은 메타데이터만 연계해 특징을 추출하지 않습니다.</p>}
       </div>
     )
   }
@@ -72,7 +72,7 @@ export function FeaturesTab({ dataset, manage = false }: { dataset: Dataset; man
       {rep.length > 0 && (
         <section className="rounded-md border p-5">
           <h2 className="mb-1 font-semibold">대표 문장</h2>
-          <p className="mb-3 text-xs text-muted-foreground">상위 키워드를 가장 많이 담은 조각 — 데이터셋이 무엇에 관한 것인지 보여 준다</p>
+          <p className="mb-3 text-xs text-muted-foreground">상위 키워드를 가장 많이 담은 문장입니다. 데이터셋이 무엇에 관한 것인지 보여 줍니다.</p>
           <ul className="list-disc space-y-1.5 pl-5 text-sm">
             {rep.map((t, i) => (
               <li key={i}>{t}</li>
@@ -89,7 +89,7 @@ export function FeaturesTab({ dataset, manage = false }: { dataset: Dataset; man
               <p className="text-xs text-muted-foreground">
                 {manage
                   ? '자동으로 부여하지 않습니다(ADR-020). 골라서 확정하세요 — 최대 3개, 먼저 고른 것이 대표 분류입니다'
-                  : '특징에서 계산한 추천입니다. 확정은 관리자 페이지에서 합니다(ADR-020)'}
+                  : '데이터 특징으로 계산한 추천입니다. 분류 확정은 관리자가 합니다.'}
               </p>
             </div>
             {manage && (
