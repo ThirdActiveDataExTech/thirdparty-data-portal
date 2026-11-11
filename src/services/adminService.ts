@@ -139,9 +139,6 @@ export const getFederation = () =>
   apiGet<{ portals: { source: string; datasets: number; last_update: string }[]; state: RunState
     sdmx_state?: RunState; sdmx_portals?: string[] }>('/v1/console/federation')
 export const runFederation = (max = 30) => apiPost(`/v1/console/federation/ckan/run?max_records=${max}`, {})
-/** SDMX 통계 포털(알려진 포털만) — 받은 뒤 임베딩까지 한다 */
-export const runSdmxFederation = (portal: string, query: string, max = 20) =>
-  apiPost(`/v1/console/federation/sdmx/run?portal=${enc(portal)}&query=${enc(query)}&max_records=${max}`, {})
 
 // ── 외부 모듈 연계 (C7) ─────────────────────────────────────────────
 export interface ExternalModule {

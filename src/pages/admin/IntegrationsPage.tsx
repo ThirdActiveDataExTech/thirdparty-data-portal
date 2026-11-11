@@ -13,7 +13,7 @@ import { SdmxPanel } from '@/pages/admin/integrations/SdmxPanel'
 // 연계 관리 — 외부 포털 연합(C6), 외부 모듈 연계(C7), 와이즈넛 관계 결과 수용(B4).
 export function IntegrationsPage() {
   const { data, refetch } = useQuery({ queryKey: ['federation'], queryFn: getFederation,
-    refetchInterval: (q) => (q.state.data?.state.running || q.state.data?.sdmx_state?.running ? 3000 : false) })
+    refetchInterval: (q) => (q.state.data?.state.running ? 3000 : false) })
   const [log, setLog] = useState(false)
 
   return (
@@ -42,7 +42,7 @@ export function IntegrationsPage() {
           </div>
         )}
       </Panel>
-      {!!data?.sdmx_portals?.length && <SdmxPanel portals={data.sdmx_portals} state={data.sdmx_state} onStarted={refetch} />}
+      <SdmxPanel />
       <ModulesPanel />
       <BundlePanel />
       <div className="grid gap-3 md:grid-cols-2">
