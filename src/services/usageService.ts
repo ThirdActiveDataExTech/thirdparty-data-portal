@@ -75,11 +75,13 @@ export interface UsageSummary {
   available: boolean
   note?: string
   days: number
-  /** detail: 내려받기 종류(package·jsonld). 조회는 null */
+  /** detail: 내려받기 종류(package·jsonld·hf). 조회는 null. 사람이 식별된 기록만(API 직접 호출 제외) */
   by_type: { event_type: string; detail: string | null; events: number; users: number }[]
   daily: DailyCount[]
   top: { dataset_id: string; title: string; visibility: string | null; views: number; downloads: number }[]
   visitors: { logged_in: number; anonymous_sessions: number }
+  /** 로그인·세션 없이 포털 밖에서 API로 직접 내려받은 호출 수 — 누구인지 몰라 중복 제거 없이 따로 센다 */
+  api: { events: number; datasets: number; by_detail: { detail: string | null; events: number }[] }
 }
 
 /** 관리자 전용 */
@@ -95,6 +97,11 @@ export async function getUsageSummary(days = 30): Promise<UsageSummary> {
     visitors: {
       logged_in: r.visitors?.logged_in ?? 0,
       anonymous_sessions: r.visitors?.anonymous_sessions ?? 0,
+    },
+    api: {
+      events: r.api?.events ?? 0,
+      datasets: r.api?.datasets ?? 0,
+      by_detail: Array.isArray(r.api?.by_detail) ? r.api.by_detail : [],
     },
   }
 }

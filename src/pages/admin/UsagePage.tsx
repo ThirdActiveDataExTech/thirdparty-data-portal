@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, Eye, Info, UserRound, Users } from 'lucide-react'
+import { Code2, Download, Eye, Info, UserRound, Users } from 'lucide-react'
 import { useUsageSummary } from '@/hooks/useUsage'
 import { visibilityLabel } from '@/lib/labels'
 import { cn } from '@/lib/utils'
@@ -17,7 +17,7 @@ type Period = (typeof PERIODS)[number]
 const VIEW_COLOR = 'hsl(var(--primary))'
 const DOWNLOAD_COLOR = '#eb6834'
 
-const DOWNLOAD_DETAIL: Record<string, string> = { package: '패키지', jsonld: 'JSON-LD' }
+const DOWNLOAD_DETAIL: Record<string, string> = { package: '패키지', jsonld: 'JSON-LD', hf: '허깅페이스 형식' }
 
 /** 서버와 같은 기준(Asia/Seoul)의 YYYY-MM-DD */
 const kstDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -96,7 +96,7 @@ function SummaryBody({ data, days }: { data: UsageSummary; days: number }) {
     <>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Tile icon={<Eye className="h-4 w-4" />} label="조회 수" value={views} unit="회" note="데이터셋 상세 화면을 연 횟수입니다" />
-        <Tile icon={<Download className="h-4 w-4" />} label="내려받기 수" value={downloads} unit="회" note={dlDetail || '패키지·JSON-LD 내려받기 합계입니다'} />
+        <Tile icon={<Download className="h-4 w-4" />} label="내려받기 수" value={downloads} unit="회" note={dlDetail || '패키지·JSON-LD·허깅페이스 형식 내려받기 합계입니다'} />
         <Tile icon={<UserRound className="h-4 w-4" />} label="로그인 사용자 수" value={data.visitors.logged_in} unit="명" note="기간 중 기록이 있는 로그인 계정 수입니다" />
         <Tile icon={<Users className="h-4 w-4" />} label="비로그인 방문 수" value={data.visitors.anonymous_sessions} unit="건" note="브라우저 탭 기준이라 실제 사람 수와 다를 수 있습니다" />
       </div>
@@ -137,7 +137,39 @@ function SummaryBody({ data, days }: { data: UsageSummary; days: number }) {
           </div>
         )}
       </Panel>
+
+      <ApiCalls api={data.api} days={days} />
     </>
+  )
+}
+
+/** 포털 밖 API 직접 호출 — 누구인지 몰라 위 수치(사람 기준)와 섞지 않고 호출 건수로 따로 보여 준다 */
+function ApiCalls({ api, days }: { api: UsageSummary['api']; days: number }) {
+  const detail = api.by_detail
+    .filter((r) => r.events)
+    .map((r) => `${DOWNLOAD_DETAIL[r.detail ?? ''] ?? r.detail ?? '기타'} ${r.events.toLocaleString()}`)
+    .join(' · ')
+  return (
+    <Panel
+      title={<span className="inline-flex items-center gap-1.5"><Code2 className="h-4 w-4 text-primary" aria-hidden />API 직접 호출</span>}
+      desc={`최근 ${days}일 동안 로그인이나 포털 화면 없이 API로 직접 내려받은 호출 수입니다. 누구인지 알 수 없어 반복 호출도 모두 세며, 위의 조회·내려받기 수에는 넣지 않습니다.`}
+    >
+      {api.events === 0 ? (
+        <EmptyState>아직 API 직접 호출 기록이 없습니다.</EmptyState>
+      ) : (
+        <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 text-sm">
+          <p>
+            호출 <span className="font-num text-xl font-bold">{api.events.toLocaleString()}</span>
+            <span className="ml-0.5 text-muted-foreground">회</span>
+          </p>
+          <p>
+            데이터셋 <span className="font-num text-xl font-bold">{api.datasets.toLocaleString()}</span>
+            <span className="ml-0.5 text-muted-foreground">개</span>
+          </p>
+          {detail && <p className="text-xs text-muted-foreground">{detail}</p>}
+        </div>
+      )}
+    </Panel>
   )
 }
 
