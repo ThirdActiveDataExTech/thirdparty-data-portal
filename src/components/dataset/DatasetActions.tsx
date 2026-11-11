@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useDeleteDataset, useRunCollection, useRunState } from '@/hooks/useDatasets'
-import { getHfExportCheck, hfExportUrl, packageUrl } from '@/services/datasetService'
+import { getHfExportCheck, getPackagingPublicKey, hfExportUrl, packageUrl } from '@/services/datasetService'
 import { downloadWithAuth } from '@/services/api'
 import type { Dataset } from '@/types/dataset'
 
@@ -54,23 +54,72 @@ export function RunButton({ dataset }: { dataset: Dataset }) {
 
 /** 신뢰 패키지(zip + SHA-256 + 서명). 서명키가 없으면 서버가 사유와 함께 거절한다 */
 export function PackageButton({ dataset }: { dataset: Dataset }) {
+  const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const { data: key, isLoading } = useQuery({ queryKey: ['packaging-public-key'], queryFn: getPackagingPublicKey,
+    enabled: open, staleTime: 5 * 60_000 })
   async function go() {
     setBusy(true)
     try {
       await downloadWithAuth(packageUrl(dataset.dataset_id), `${dataset.dataset_id.replace(/[:/]/g, '_')}.zip`)
-      toast.success('패키지를 내려받았습니다. scripts/package_dataset.py verify 로 검증할 수 있습니다')
+      toast.success('패키지를 내려받았습니다')
+      setOpen(false)
     } catch (e) {
       toast.error(`패키지를 만들지 못했습니다: ${(e as Error).message}`)
     } finally {
       setBusy(false)
     }
   }
+  function savePublicKey() {
+    if (!key) return
+    const url = URL.createObjectURL(new Blob([key.public_key_pem], { type: 'application/x-pem-file' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'thirdeye_package_signing.pub.pem'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
   return (
-    <Button variant="outline" size="sm" onClick={go} disabled={busy}>
-      {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Package className="mr-1 h-3.5 w-3.5" />}
-      신뢰 패키지 (.zip)
-    </Button>
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Package className="mr-1 h-3.5 w-3.5" />
+        신뢰 패키지 (.zip)
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>신뢰 패키지 내려받기</DialogTitle>
+            <DialogDescription>
+              데이터 파일과 함께 파일별 체크섬, 서명, 수집 이력, 데이터 점검 결과, 손상 복원 정보를 담은 zip입니다.
+              받은 쪽은 인터넷·DB 없이 진위와 손상 여부를 확인할 수 있습니다.
+            </DialogDescription>
+          </DialogHeader>
+          {isLoading && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />서명 정보를 확인하고 있습니다</p>
+          )}
+          {!isLoading && key && (
+            <div className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
+              <p>서명: 공개키 서명(Ed25519) · 지문 <span className="font-mono text-xs">{key.fingerprint}</span></p>
+              <p className="text-muted-foreground">공개키를 받아 두고 아래처럼 확인하면, 이 포털에서 만든 패키지인지까지 확인됩니다.</p>
+              <pre className="overflow-x-auto rounded bg-background p-2 text-[11px]">python scripts/package_dataset.py verify 패키지.zip --pubkey thirdeye_package_signing.pub.pem</pre>
+              <Button size="sm" variant="ghost" className="h-7 px-2" onClick={savePublicKey}>공개키 받기</Button>
+            </div>
+          )}
+          {!isLoading && !key && (
+            <p className="rounded-lg border bg-muted/40 p-4 text-sm text-muted-foreground">
+              이 서버에는 공개키 서명이 아직 설정되지 않았습니다. 서명 설정이 없으면 패키지를 만들 수 없다는 안내가 나옵니다.
+            </p>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>닫기</Button>
+            <Button disabled={busy} onClick={go}>
+              {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              내려받기
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 

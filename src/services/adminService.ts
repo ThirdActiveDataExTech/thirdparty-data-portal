@@ -1,5 +1,5 @@
 // 운영 관리 화면 — 수집 현황·검토·라벨링·파이프라인·평가·연합 (src/api/console.py · manage.py)
-import { apiGet, apiPost, enc } from '@/services/api'
+import { apiGet, apiPost, apiUpload, enc } from '@/services/api'
 import type { RunState } from '@/services/datasetService'
 
 export interface Overview {
@@ -136,5 +136,58 @@ export const runEval = (source = 'video') => apiPost(`/v1/console/eval/run?sourc
 export const getEvalState = (source = 'video') => apiGet<RunState>('/v1/console/eval/run', { source })
 
 export const getFederation = () =>
-  apiGet<{ portals: { source: string; datasets: number; last_update: string }[]; state: RunState }>('/v1/console/federation')
+  apiGet<{ portals: { source: string; datasets: number; last_update: string }[]; state: RunState
+    sdmx_state?: RunState; sdmx_portals?: string[] }>('/v1/console/federation')
 export const runFederation = (max = 30) => apiPost(`/v1/console/federation/ckan/run?max_records=${max}`, {})
+/** SDMX 통계 포털(알려진 포털만) — 받은 뒤 임베딩까지 한다 */
+export const runSdmxFederation = (portal: string, query: string, max = 20) =>
+  apiPost(`/v1/console/federation/sdmx/run?portal=${enc(portal)}&query=${enc(query)}&max_records=${max}`, {})
+
+// ── 외부 모듈 연계 (C7) ─────────────────────────────────────────────
+export interface ExternalModule {
+  name: string
+  adapter: 'openai_compat' | 'http_json' | 'builtin_extractive'
+  model: string | null
+  network: 'internal' | 'external'
+  enabled: boolean
+  tasks: string[]
+  fallback: string | null
+  description: string
+  endpoint_configured: boolean
+  /** 쓸 수 없는 사유(비활성·정책·주소 없음). 쓸 수 있으면 null */
+  blocked_reason: string | null
+}
+export interface ModuleRunResult {
+  module: string
+  requested_module?: string
+  task: string
+  ok: boolean
+  degraded: boolean
+  degraded_reason?: string | null
+  elapsed_sec: number
+  output: { text?: string; keywords?: string[]; [k: string]: unknown } | null
+  saved: boolean
+}
+export const getModules = () => apiGet<{ items: ExternalModule[]; tasks: string[] }>('/v1/console/modules')
+export const runModule = (name: string, body: { task: string; dataset_id: string; question?: string; save?: boolean }) =>
+  apiPost<ModuleRunResult>(`/v1/console/modules/${enc(name)}/run`, body)
+
+// ── 격리 환경 수집 번들 반입 (A1) ─────────────────────────────────────
+export interface BundleIngestResult {
+  dataset_id: string
+  pipeline: string
+  dry_run: boolean
+  signer: string
+  signer_fingerprint: string
+  collected_at: string
+  rows: number
+  drift?: { status?: string; severity?: string }
+  store?: { attempted: number; stored: number }
+  item_count?: number
+}
+export async function uploadAgentBundle(file: File, dryRun: boolean) {
+  const fd = new FormData()
+  fd.append('file', file)
+  fd.append('dry_run', String(dryRun))
+  return apiUpload<BundleIngestResult>('/v1/console/agent-bundles', fd)
+}

@@ -6,11 +6,14 @@ import { getFederation, runFederation } from '@/services/adminService'
 import { PlannedSection } from '@/components/common/NotReady'
 import { platformLabel } from '@/lib/labels'
 import { EmptyState, LogDialog, PageHead, Panel, tdCls, thCls, theadCls, ts } from '@/pages/admin/AdminParts'
+import { BundlePanel } from '@/pages/admin/integrations/BundlePanel'
+import { ModulesPanel } from '@/pages/admin/integrations/ModulesPanel'
+import { SdmxPanel } from '@/pages/admin/integrations/SdmxPanel'
 
 // 연계 관리 — 외부 포털 연합(C6), 외부 모듈 연계(C7), 와이즈넛 관계 결과 수용(B4).
 export function IntegrationsPage() {
   const { data, refetch } = useQuery({ queryKey: ['federation'], queryFn: getFederation,
-    refetchInterval: (q) => (q.state.data?.state.running ? 3000 : false) })
+    refetchInterval: (q) => (q.state.data?.state.running || q.state.data?.sdmx_state?.running ? 3000 : false) })
   const [log, setLog] = useState(false)
 
   return (
@@ -39,14 +42,15 @@ export function IntegrationsPage() {
           </div>
         )}
       </Panel>
+      {!!data?.sdmx_portals?.length && <SdmxPanel portals={data.sdmx_portals} state={data.sdmx_state} onStarted={refetch} />}
+      <ModulesPanel />
+      <BundlePanel />
       <div className="grid gap-3 md:grid-cols-2">
-        <PlannedSection feature="m7.sllm" />
         <PlannedSection feature="m7.hub" />
         <PlannedSection feature="m6.vdap" />
         <PlannedSection feature="k4.legacy" />
         <PlannedSection feature="m8.datahub" />
         <PlannedSection feature="admin.wisenutRelations" />
-        <PlannedSection feature="search.federated" title="다중 포털 연합 (SDMX 등)" />
         <PlannedSection feature="search.structured" title="정형 데이터 연계 (와이즈넛)" />
       </div>
       <LogDialog open={log} onOpenChange={setLog} title="외부 포털 연합 수집" state={data?.state} />

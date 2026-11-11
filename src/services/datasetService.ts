@@ -162,6 +162,16 @@ export function getTrend(datasetId: string) {
 /** 신뢰 패키지 주소. 서명키가 서버에 없으면 503과 사유가 온다 */
 export const packageUrl = (datasetId: string) => `/v1/console/datasets/${enc(datasetId)}/package`
 
+/** 신뢰 패키지 서명 공개키 — 받은 패키지가 이 서버에서 만든 것인지 확인할 때 쓴다. 서버에 설정이 없으면 null */
+export interface PackagingPublicKey { algorithm: string; fingerprint: string; public_key_pem: string }
+export async function getPackagingPublicKey(): Promise<PackagingPublicKey | null> {
+  try {
+    return await apiGet<PackagingPublicKey>('/v1/packaging/public-key')
+  } catch {
+    return null
+  }
+}
+
 /** 외부 반출(허깅페이스 형식) 가능 여부 — 전체 공개 + 재배포 허용 라이선스만(결정 7) */
 export interface ExportEligibility {
   allowed: boolean
