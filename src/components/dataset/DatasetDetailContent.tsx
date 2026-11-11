@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, Network, Code2, Heart, Link2, BarChart3, Settings } from 'lucide-react'
+import { Download, Network, Code2, Heart, Link2, BarChart3, Settings, Eye } from 'lucide-react'
 import { toast } from 'sonner'
 import { PlannedButton, PlannedSection } from '@/components/common/NotReady'
 import { Badge } from '@/components/ui/badge'
@@ -12,8 +12,9 @@ import { jsonldUrl } from '@/services/datasetService'
 import { downloadWithAuth } from '@/services/api'
 import { useAuth } from '@/hooks/useAuth'
 import { rememberDataset } from '@/hooks/useRecentlyViewed'
-import { PackageButton } from '@/components/dataset/DatasetActions'
+import { HfExportButton, PackageButton } from '@/components/dataset/DatasetActions'
 import { useFavorites } from '@/hooks/useFavorites'
+import { useDatasetUsage, useRecordView } from '@/hooks/useUsage'
 import { MetadataTab } from '@/components/dataset/detail/MetadataTab'
 import { PreviewTab } from '@/components/dataset/detail/PreviewTab'
 import { RelationsTab } from '@/components/dataset/detail/RelationsTab'
@@ -32,6 +33,8 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
   useEffect(() => {
     rememberDataset({ dataset_id: dataset.dataset_id, title: dataset.title, dataType: dataset.dataType })
   }, [dataset.dataset_id, dataset.title, dataset.dataType])
+  // 활용 기록 — 사용자 화면(view)에서 연 것만 조회로 센다. 관리자 관리 화면은 세지 않는다
+  useRecordView(dataset.dataset_id, mode === 'view')
 
   const rels = dataset.relations?.length ?? 0
 
@@ -60,6 +63,7 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
               : ` · 아이템 ${dataset.item_count?.toLocaleString() ?? '—'}건`}
             {' · '}갱신 {dataset.updated_at.slice(0, 10)}
           </p>
+          <UsageLine datasetId={dataset.dataset_id} />
           {dataset.keywords.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {dataset.keywords.map((k) => (
@@ -80,6 +84,7 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
               메타데이터 (JSON-LD)
             </Button>
             <PackageButton dataset={dataset} />
+            <HfExportButton dataset={dataset} />
             <Button variant="outline" size="sm" asChild>
               <Link to={`/catalog/${encodeURIComponent(dataset.dataset_id)}/graph`}>
                 <Network className="mr-1 h-3.5 w-3.5" />
@@ -154,6 +159,23 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
         </TabsContent>
       </Tabs>
     </div>
+  )
+}
+
+/** 최근 30일 활용 수. 기록 기능이 준비되지 않았거나 0건이면 아무것도 그리지 않는다 */
+function UsageLine({ datasetId }: { datasetId: string }) {
+  const { data } = useDatasetUsage(datasetId, 30)
+  if (!data?.available) return null
+  const views = data.recent.view ?? 0
+  const downloads = data.recent.download ?? 0
+  if (views + downloads === 0) return null
+  return (
+    <p className="mt-1.5 flex items-center gap-1.5 text-[13px] text-muted-foreground" title="같은 사람이 30분 안에 다시 본 것은 한 번으로 셉니다">
+      <Eye className="h-3.5 w-3.5" aria-hidden />
+      최근 {data.days}일 조회 <span className="font-num font-medium text-foreground/80">{views.toLocaleString()}</span>
+      <span aria-hidden>·</span>
+      내려받기 <span className="font-num font-medium text-foreground/80">{downloads.toLocaleString()}</span>
+    </p>
   )
 }
 

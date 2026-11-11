@@ -162,6 +162,20 @@ export function getTrend(datasetId: string) {
 /** 신뢰 패키지 주소. 서명키가 서버에 없으면 503과 사유가 온다 */
 export const packageUrl = (datasetId: string) => `/v1/console/datasets/${enc(datasetId)}/package`
 
+/** 외부 반출(허깅페이스 형식) 가능 여부 — 전체 공개 + 재배포 허용 라이선스만(결정 7) */
+export interface ExportEligibility {
+  allowed: boolean
+  reasons: string[]
+  license: { name: string; hf_id: string; link: string; attribution: string } | null
+}
+
+export function getHfExportCheck(datasetId: string) {
+  return apiGet<ExportEligibility>(`/v1/console/datasets/${enc(datasetId)}/export/hf/check`)
+}
+
+/** 허깅페이스 데이터셋 형식 zip(Parquet + 데이터셋 카드). 허브에는 올리지 않는다 */
+export const hfExportUrl = (datasetId: string) => `/v1/console/datasets/${enc(datasetId)}/export/hf`
+
 // ── 상세 부속 ─────────────────────────────────────────────────────────────
 
 export interface ItemsPreview {

@@ -110,6 +110,8 @@ export const FEATURES: Feature[] = [
     note: '라우트·함수 두 곳의 문제로 동작하지 않던 기능을 2026-11-04에 복구했습니다' },
   { id: 'detail.package', label: '신뢰 패키지 내려받기 (zip + SHA-256 + 서명)', task: 'C5', status: 'partial', screen: '/catalog/:id',
     note: '서명 zip(manifest + SHA-256 + HMAC) 생성 API가 연결되어 있습니다. 서버에 PACKAGE_SIGNING_KEY가 없어 지금은 사유와 함께 요청을 거절합니다' },
+  { id: 'detail.hfExport', label: '허깅페이스 형식 내려받기 (Parquet + 데이터셋 카드)', task: 'M7', status: 'ready', screen: '/catalog/:id',
+    note: '전체 공개이면서 원천 라이선스가 재배포를 허용하는 데이터만 내려받을 수 있습니다(결정 7). 안 되는 데이터는 사유를 보여 줍니다. 허브 업로드는 하지 않습니다' },
   { id: 'detail.api', label: 'OpenAPI로 호출하기', task: 'C6', status: 'ready', screen: '/catalog/:id', note: '/docs' },
   { id: 'detail.bookmark', label: '관심 데이터셋 담기·구독', task: 'D1', status: 'partial', screen: '/catalog/:id', note: '관심 담기는 동작합니다. 서버 저장소가 없어 이 브라우저에만 저장됩니다(My Catalog)' },
   { id: 'detail.lineage', label: '리니지 (원본 → 가공 경로)', task: 'C5', status: 'planned', screen: '/catalog/:id', note: 'C5 목표선(리니지 자동 수집)입니다' },
@@ -149,7 +151,7 @@ export const FEATURES: Feature[] = [
   { id: 'status.byCategory', label: '분류별 현황', task: 'D1', status: 'ready', screen: '/status', note: '대분류 7개와 카테고리 트리맵을 보여 줍니다. 분류가 확정된 데이터셋만 집계합니다' },
   { id: 'status.byPlatform', label: '플랫폼별 연계 현황', task: 'D1', status: 'ready', screen: '/status', note: '원천(source) 기준으로 집계합니다' },
   { id: 'status.popular', label: '인기 데이터셋 (조회수)', task: 'D1', status: 'planned', screen: '/status',
-    note: '조회 기록을 남기지 않습니다. 지금은 아이템이 많은 순으로 대신 보여 줍니다' },
+    note: '활용 기록(조회)을 바탕으로 홈의 \'많이 본 데이터\'에 먼저 보여 줍니다. 현황 화면에는 아직 연결하지 않았습니다' },
   { id: 'status.trend', label: '수집량 추이', task: 'C4', status: 'planned', screen: '/status', note: '일자별 집계 API가 없습니다' },
 
   // ── 운영 관리 ─────────────────────────────────────────────────────────
@@ -187,7 +189,7 @@ export const FEATURES: Feature[] = [
   { id: 'share.board', label: '데이터 활용 사례', task: 'D2', status: 'planned', screen: '/support/share', note: '실증(D2) 결과가 쌓이면 채웁니다' },
   { id: 'my.requests', label: '내 데이터 요청 내역', task: 'D1', status: 'planned', screen: '/mypage', note: '데이터 요청 기능과 사용자별 요청 저장소가 먼저 필요합니다' },
   { id: 'my.reviews', label: '리뷰 데이터', task: 'D1', status: 'planned', screen: '/mypage', note: '리뷰 저장소가 없습니다' },
-  { id: 'my.extracted', label: '데이터 추출(내려받기) 내역', task: 'C5', status: 'planned', screen: '/mypage', note: '내려받기 기록을 남기지 않습니다' },
+  { id: 'my.extracted', label: '데이터 추출(내려받기) 내역', task: 'C5', status: 'planned', screen: '/mypage', note: '내려받기는 활용 기록으로 남기지만, 사용자별 내역 화면은 없습니다' },
 
 
   // ════ 연구계획서 기준 재검토에서 추가 (2026-11-05) ════════════════════════════
@@ -196,7 +198,7 @@ export const FEATURES: Feature[] = [
     note: '패키지 SHA-256 + HMAC 서명·검증 CLI는 있습니다. 원본·메타데이터 변경 감시와 포털 검증 화면은 없습니다' },
   { id: 'm6.vdap', label: 'IRIS VDAP 등 분석·시각화 도구로 보내기', task: 'M6', status: 'planned', screen: '/catalog/:id',
     note: 'RFP 추가 제안 ⑥입니다. 연계 규격이 정해지지 않았습니다' },
-  { id: 'm7.hub', label: 'GPT 스토어·허깅페이스 연동', task: 'M7', status: 'planned', screen: '/admin/integrations', note: 'RFP 추가 제안 ⑦입니다' },
+  { id: 'm7.hub', label: 'GPT 스토어·허깅페이스 연동', task: 'M7', status: 'partial', screen: '/admin/integrations', note: 'RFP 추가 제안 ⑦입니다. 허깅페이스 형식 내려받기(반출 판정 포함)는 구현했고, 허브 업로드와 GPT 스토어 연동은 아직입니다' },
   { id: 'm7.sllm', label: 'sLLM 연동 (요약·질의 해석)', task: 'M7', status: 'planned', screen: '/admin/integrations',
     note: 'RFP 추가 제안 ⑦·C7입니다. 외부 LLM 사용 금지(ADR-013)로 로컬 모델이 필요합니다' },
   { id: 'm8.datahub', label: '데이터 허브 오픈 API (이종 도메인 메타 확장)', task: 'C6', status: 'partial', screen: '/docs',
@@ -249,9 +251,15 @@ export const FEATURES: Feature[] = [
   { id: 'k4.legacy', label: '기관 레거시·외부 시스템 연계', task: 'K4', org: '케이웨어', status: 'planned', screen: '/admin/integrations', note: '4차년도 실증 과업입니다' },
 
   // ── 관리자 포털 (참고: 모비젠 DATA CATALOG) ──
-  { id: 'adm.usage', label: '데이터 활용 현황 — 접속자·조회·추출·요청 집계', task: 'ADM', status: 'planned', screen: '/admin/usage',
-    note: '조회·다운로드 기록을 남기지 않습니다. 인기 데이터·사용 이력 추천도 같은 기록을 전제로 합니다' },
-  { id: 'adm.logs', label: '이력 조회 — 로그인·상세조회·다운로드·요청', task: 'ADM', status: 'planned', screen: '/admin/usage', note: '로그인·조회·다운로드·요청 이력을 남길 기록 저장소가 필요합니다' },
+  { id: 'adm.usage', label: '데이터 활용 현황 — 접속자·조회·추출·요청 집계', task: 'ADM', status: 'partial', screen: '/admin/usage',
+    note: '조회·내려받기 수, 로그인·비로그인 방문 수, 일별 추이, 많이 활용된 데이터셋을 기간(7·30·90일)별로 보여 줍니다. 기록 테이블 마이그레이션은 승인 대기입니다. 요청 집계는 데이터 요청 기능이 먼저 필요합니다' },
+  { id: 'adm.logs', label: '이력 조회 — 로그인·상세조회·다운로드·요청', task: 'ADM', status: 'planned', screen: '/admin/usage', note: '상세 조회·내려받기는 활용 기록으로 남기지만, 건별 이력을 조회하는 화면은 없습니다. 로그인·요청 이력은 기록하지 않습니다' },
+  { id: 'usage.record', label: '활용 기록 — 상세 조회·내려받기 이벤트 기록', task: 'D1', status: 'partial', screen: '/catalog/:id',
+    note: '상세 화면을 열면 조회를, 패키지·JSON-LD를 받으면 서버가 내려받기를 기록합니다. 같은 사람의 30분 내 반복은 한 번으로 셉니다. IP·브라우저 정보·검색어는 남기지 않습니다. 기록 테이블 마이그레이션은 승인 대기입니다' },
+  { id: 'usage.detailCount', label: '데이터셋별 활용 수 (최근 30일 조회·내려받기)', task: 'D1', status: 'partial', screen: '/catalog/:id',
+    note: '상세 화면 머리에 표시합니다. 기록이 없거나 기록 기능이 준비되지 않으면 표시하지 않습니다' },
+  { id: 'usage.popular', label: '많이 본 데이터 (최근 30일 조회 순)', task: 'D1', status: 'partial', screen: '/',
+    note: '홈 화면에 표시합니다. 볼 수 있는 데이터셋만 나오며, 기록이 없거나 기록 기능이 준비되지 않으면 구역을 숨깁니다' },
   { id: 'adm.users', label: '사용자·권한·메뉴 권한 관리', task: 'ADM', status: 'planned', screen: '/admin/system', note: '지금은 시제품 임시 계정(관리자 1명, 2개 기관 사용자)만 있습니다. 사용자·권한 관리는 케이웨어(K4) 통합 인증과 함께 갖춥니다' },
   { id: 'adm.dataPerm', label: '데이터 권한 조회 (공개 범위 적용)', task: 'ADM', status: 'partial', screen: '/admin/system',
     note: '공개 범위(PUBLIC/ORG/PRIVATE)는 시제품 로그인 기준으로 목록·검색·상세에 적용됩니다. 관리자용 권한 조회 화면은 없으며, 정식 권한 체계는 케이웨어(K4) 연계로 제공합니다' },
@@ -281,7 +289,7 @@ export const FEATURES: Feature[] = [
   { id: 'web.terms', label: '이용약관', task: 'WEB', status: 'partial', screen: '/policy/terms',
     note: '시제품 안내만 게시했습니다. 확정 문안은 법무 검토를 거쳐 정식 오픈 전에 게시하며, 임의로 작성하지 않습니다' },
   { id: 'web.privacy', label: '개인정보처리방침', task: 'WEB', status: 'partial', screen: '/policy/privacy',
-    note: '시제품 안내만 게시했습니다(개인정보를 받지 않음). 회원가입·1:1 문의·활용 기록으로 개인정보를 받기 전에 확정 문안이 필요합니다. 공공 포털은 게시가 필수입니다' },
+    note: '시제품 안내만 게시했습니다. 2026-11-11 활용 기록(조회·내려받기) 안내를 추가했습니다. 확정 문안은 법무 검토가 필요하며, 회원가입·1:1 문의로 개인정보를 받기 전에 게시해야 합니다. 공공 포털은 게시가 필수입니다' },
   { id: 'web.dataPolicy', label: '데이터 이용 정책·저작권 안내 (원천 약관)', task: 'WEB', status: 'partial', screen: '/policy/data',
     note: '데이터셋마다 라이선스·이용 제한(rights)을 표시합니다. 포털 전체 이용 정책 문안은 없습니다' },
   { id: 'web.signup', label: '회원가입·비밀번호 찾기', task: 'WEB', status: 'planned', screen: '/login', note: '지금은 시제품 임시 계정만 있습니다. 회원가입·비밀번호 찾기는 케이웨어(K4 OAuth2) 통합 인증과 함께 갖춥니다' },

@@ -54,3 +54,9 @@ export function platformLabel(v: string | null | undefined): string {
   if (v.startsWith('CKAN:')) return v === 'CKAN:open-canada-ca' ? '캐나다 공공데이터 포털' : `외부 포털(${v.slice(5)})`
   return v
 }
+
+const VISIBILITY: Record<string, string> = { PUBLIC: '전체 공개', ORG: '기관 내부', PRIVATE: '비공개' }
+/** 공개 범위(dcat_dataset.visibility) */
+export function visibilityLabel(v: string | null | undefined): string {
+  return v ? VISIBILITY[v] ?? v : '—'
+}

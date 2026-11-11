@@ -22,6 +22,7 @@ import { LabelingPage } from '@/pages/admin/LabelingPage'
 import { PipelinesPage } from '@/pages/admin/PipelinesPage'
 import { IntegrationsPage } from '@/pages/admin/IntegrationsPage'
 import { QualityPage } from '@/pages/admin/QualityPage'
+import { UsagePage } from '@/pages/admin/UsagePage'
 import { RoadmapPage } from '@/pages/roadmap/RoadmapPage'
 import { MyCatalogPage } from '@/pages/my/MyCatalogPage'
 import { PlannedPage } from '@/pages/support/PlannedPage'
@@ -92,7 +93,7 @@ export const router = createBrowserRouter([
       { path: 'pipelines', element: <PipelinesPage /> },
       { path: 'integrations', element: <IntegrationsPage /> },
       { path: 'quality', element: <QualityPage /> },
-      { path: 'usage', element: <PlannedPage title="활용 현황" desc="접속자·메타데이터 조회·추출·요청 집계와 이력 (참고: 모비젠 DATA CATALOG 관리자)" features={['adm.usage', 'adm.logs', 'status.popular']} /> },
+      { path: 'usage', element: <UsagePage /> },
       { path: 'system', element: <PlannedPage title="시스템 관리" desc="사용자·권한·메뉴·메일 템플릿·플랫폼 운영" features={['adm.users', 'adm.dataPerm', 'k4.auth', 'adm.mail', 'k4.monitor', 'adm.board', 'admin.deploy']} /> },
       { path: '*', element: <ComingSoonPage title="페이지를 찾을 수 없습니다" /> },
     ],

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Loader2, Play, Package, Trash2 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Loader2, Play, Package, Trash2, Share2, Lock, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useDeleteDataset, useRunCollection, useRunState } from '@/hooks/useDatasets'
-import { packageUrl } from '@/services/datasetService'
+import { getHfExportCheck, hfExportUrl, packageUrl } from '@/services/datasetService'
 import { downloadWithAuth } from '@/services/api'
 import type { Dataset } from '@/types/dataset'
 
@@ -70,6 +71,81 @@ export function PackageButton({ dataset }: { dataset: Dataset }) {
       {busy ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <Package className="mr-1 h-3.5 w-3.5" />}
       신뢰 패키지 (.zip)
     </Button>
+  )
+}
+
+/** 허깅페이스 형식 내보내기(결정 7). 안 되는 데이터는 사유를 보여 준다 — 버튼을 숨기지 않는다 */
+export function HfExportButton({ dataset }: { dataset: Dataset }) {
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const { data: check, isLoading, error } = useQuery({
+    queryKey: ['hf-export-check', dataset.dataset_id],
+    queryFn: () => getHfExportCheck(dataset.dataset_id),
+    enabled: open,
+    staleTime: 60_000,
+  })
+  async function go() {
+    setBusy(true)
+    try {
+      await downloadWithAuth(hfExportUrl(dataset.dataset_id), `${dataset.dataset_id.replace(/[:/]/g, '_')}_hf.zip`)
+      toast.success('허깅페이스 형식으로 내려받았습니다')
+      setOpen(false)
+    } catch (e) {
+      toast.error(`내려받지 못했습니다: ${(e as Error).message}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
+        <Share2 className="mr-1 h-3.5 w-3.5" />
+        허깅페이스 형식
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>허깅페이스 형식으로 내보내기</DialogTitle>
+            <DialogDescription>
+              Parquet 파일과 데이터셋 카드(README.md)를 zip으로 내려받습니다. 허깅페이스 허브에 직접 올리지는 않습니다.
+            </DialogDescription>
+          </DialogHeader>
+          {isLoading && (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />내보낼 수 있는지 확인하고 있습니다
+            </p>
+          )}
+          {error && <p className="text-sm text-destructive">확인하지 못했습니다: {(error as Error).message}</p>}
+          {check && !check.allowed && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+              <p className="mb-2 flex items-center gap-1.5 font-semibold"><Lock className="h-4 w-4" />이 데이터는 외부로 내보낼 수 없습니다</p>
+              <ul className="list-disc space-y-1 pl-5">
+                {check.reasons.map((r) => <li key={r}>{r}</li>)}
+              </ul>
+              <p className="mt-2 text-xs opacity-80">외부 반출은 전체 공개이면서 원천 라이선스가 재배포를 허용하는 데이터만 가능합니다.</p>
+            </div>
+          )}
+          {check?.allowed && check.license && (
+            <div className="space-y-1.5 rounded-lg border bg-muted/40 p-4 text-sm">
+              <p>
+                라이선스:{' '}
+                <a href={check.license.link} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 text-primary hover:underline">
+                  {check.license.name}<ExternalLink className="h-3 w-3" />
+                </a>
+              </p>
+              <p className="text-muted-foreground">재배포할 때 지킬 조건: {check.license.attribution}</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>닫기</Button>
+            <Button disabled={!check?.allowed || busy} onClick={go}>
+              {busy && <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />}
+              내려받기
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   )
 }
 
