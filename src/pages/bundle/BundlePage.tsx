@@ -5,9 +5,11 @@ import { Layers, Search } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { toast } from 'sonner'
 import { discover } from '@/services/adminService'
+import { downloadPostWithAuth } from '@/services/api'
 import { relationLabel } from '@/lib/relations'
-import { PlannedButton, PlannedSection } from '@/components/common/NotReady'
+import { PlannedSection } from '@/components/common/NotReady'
 
 // 로그인하지 않은 방문자(전체 공개 데이터셋)에게도 묶음이 나오는 예시다
 const EXAMPLES = [
@@ -17,7 +19,9 @@ const EXAMPLES = [
 ]
 /** 백엔드가 만든 근거 문장 속 관계 코드(SEMANTICALLY_RELATED 등)를 한글 표시명으로 바꾼다 */
 const whyText = (why: string) => why.replace(/\b[A-Z][A-Z_]{3,}\b/g, (m) => relationLabel(m))
-const REACHED: Record<string, string> = { search: '검색으로 찾음', relation: '관계로 확장', both: '검색 + 관계' }
+const REACHED: Record<string, string> = {
+  search: '검색으로 찾음', relation: '관계로 확장', usage: '함께 본 데이터', both: '검색 + 확장', expanded: '관계 + 함께 봄',
+}
 
 // 데이터 합치기 — 검색어가 아니라 '하고 싶은 일'을 적으면 함께 쓸 데이터셋 묶음을 준다(C2).
 // 검색으로 씨앗을 찾고, 관계(B3)로 1단계 넓힌 뒤, 순위로 합친다. 왜 묶였는지가 항목마다 붙는다.
@@ -27,6 +31,7 @@ export function BundlePage() {
   const [input, setInput] = useState(purpose)
   const { data, isLoading, error } = useQuery({ queryKey: ['bundle', purpose], queryFn: () => discover(purpose, 12), enabled: !!purpose })
   const run = (p = input) => p.trim() && setSp({ purpose: p.trim() })
+  const [busy, setBusy] = useState(false)
 
   return (
     <div className="container max-w-5xl space-y-6 py-8">
@@ -60,7 +65,18 @@ export function BundlePage() {
           {data?.note && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">{data.note}</p>}
           <div className="flex items-center justify-between">
             <p className="text-sm text-muted-foreground">묶음 {data?.bundle.length ?? 0}개</p>
-            <PlannedButton feature="bundle.package">묶음 패키지로 내려받기</PlannedButton>
+            <Button size="sm" variant="outline" disabled={!data?.bundle.length || busy} onClick={async () => {
+              setBusy(true)
+              try {
+                await downloadPostWithAuth('/v1/console/bundles/package',
+                  { dataset_ids: data!.bundle.slice(0, 20).map((b) => b.dataset_id), title: purpose }, 'bundle_package.zip')
+                toast.success('묶음 신뢰 패키지를 내려받았습니다')
+              } catch (e) {
+                toast.error(`내려받지 못했습니다: ${(e as Error).message}`)
+              } finally {
+                setBusy(false)
+              }
+            }}>{busy ? '패키지 만드는 중…' : '묶음 신뢰 패키지로 내려받기'}</Button>
           </div>
           <div className="grid gap-3">
             {data?.bundle.map((b, i) => (
@@ -75,10 +91,10 @@ export function BundlePage() {
                 </div>
                 <p className="mt-1.5 text-sm text-muted-foreground" title={b.why}>{whyText(b.why)}</p>
                 <div className="mt-2 flex flex-wrap gap-1">
-                  {b.paths.filter((p) => p.how === 'relation').slice(0, 3).map((p, j) => (
+                  {b.paths.filter((p) => p.how === 'relation' || p.how === 'usage').slice(0, 3).map((p, j) => (
                     <span key={j} className="rounded bg-secondary px-1.5 py-0.5 text-[11px]">
-                      ← {p.via_title} · {relationLabel(p.relation_type ?? '')}
-                      {p.shared_keywords?.length ? ` (${p.shared_keywords.slice(0, 3).join(', ')})` : ''}
+                      ← {p.via_title} · {p.how === 'usage' ? `함께 본 ${p.people ?? 0}명` : relationLabel(p.relation_type ?? '')}
+                      {p.how === 'relation' && p.shared_keywords?.length ? ` (${p.shared_keywords.slice(0, 3).join(', ')})` : ''}
                     </span>
                   ))}
                 </div>
@@ -89,7 +105,6 @@ export function BundlePage() {
       )}
 
       <div className="grid gap-3 md:grid-cols-2">
-        <PlannedSection feature="bundle.history" />
         <PlannedSection feature="bundle.llm" />
       </div>
     </div>

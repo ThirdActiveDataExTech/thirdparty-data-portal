@@ -145,6 +145,24 @@ export async function downloadWithAuth(path: string, filename: string): Promise<
   URL.revokeObjectURL(a.href)
 }
 
+/** POST로 파일을 받는다(묶음 패키지처럼 본문이 필요한 내려받기) */
+export async function downloadPostWithAuth(path: string, body: unknown, filename: string): Promise<void> {
+  const token = authToken()
+  const res = await fetch(path, { method: 'POST', body: JSON.stringify(body),
+    headers: commonHeaders({ 'Content-Type': 'application/json' }, token) })
+  if (res.status === 401 && token) clearAuth()
+  if (!res.ok) {
+    const b = await res.json().catch(() => ({ detail: res.statusText }))
+    throw new ApiError(res.status, typeof b.detail === 'string' ? b.detail : res.statusText)
+  }
+  const blob = await res.blob()
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
 /** multipart 업로드 — JSON이 아니라 apiPost를 못 쓴다 */
 export async function apiUpload<T>(path: string, fd: FormData): Promise<T> {
   return request<T>(path, { method: 'POST', body: fd })

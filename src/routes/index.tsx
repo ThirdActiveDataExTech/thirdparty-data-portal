@@ -59,6 +59,7 @@ export const router = createBrowserRouter([
       { path: 'my/register', element: <Navigate to="/my/register/video" replace /> },
       { path: 'my/register/:source', ...pageWith(() => import('@/pages/datasets/DatasetRegisterPage'), 'DatasetRegisterPage', { mode: 'user' as const }) },
       { path: 'roadmap', ...page(() => import('@/pages/roadmap/RoadmapPage'), 'RoadmapPage') },
+      { path: 'verify', ...page(() => import('@/pages/verify/PackageVerifyPage'), 'PackageVerifyPage') },
       { path: '*', element: <ComingSoonPage title="페이지를 찾을 수 없습니다" /> },
     ],
   },

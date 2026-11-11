@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search, Sparkles, PlaySquare } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { Input } from '@/components/ui/input'
+import { SuggestInput } from '@/components/search/SuggestInput'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { SearchFilters } from '@/components/search/SearchFilters'
@@ -99,7 +99,6 @@ export function SearchPage() {
         <div className="flex flex-wrap gap-1.5">
           <PlannedButton feature="w1.catalog" variant="secondary">정형 데이터 (data.go.kr·KOSIS)</PlannedButton>
           <PlannedButton feature="w1.attr" variant="secondary">현황 메타데이터 17종 필터</PlannedButton>
-          <PlannedButton feature="search.autocomplete" variant="secondary">자동완성</PlannedButton>
           <PlannedButton feature="w1.mlCatalog" variant="secondary">ML 카탈로그</PlannedButton>
         </div>
         <p className="text-xs text-muted-foreground">
@@ -123,11 +122,12 @@ export function SearchPage() {
               ))}
             </select>
           )}
-          <Input
+          <SuggestInput
             placeholder={mode === 'natural' ? '찾고 싶은 데이터를 문장으로 입력해 주세요' : '검색어를 입력해 주세요'}
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && run()}
+            onChange={setInput}
+            onSubmit={(v) => run(v)}
+            enabled={mode !== 'natural'}
           />
           <Button onClick={() => run()}>
             <Search className="h-4 w-4 mr-1.5" />
@@ -137,9 +137,7 @@ export function SearchPage() {
 
         <div className="flex flex-wrap items-center gap-1.5">
           <PlannedButton feature="search.advFilter" variant="ghost">상세 필터 (조건 그룹)</PlannedButton>
-          <PlannedButton feature="search.synonym" variant="ghost">동의어 확장</PlannedButton>
           <PlannedButton feature="w1.groupResults" variant="ghost">관계로 묶어 보기</PlannedButton>
-          <PlannedButton feature="search.fieldWeight" variant="ghost">필드 가중치</PlannedButton>
           <PlannedButton feature="search.saved" variant="ghost">검색 조건 저장</PlannedButton>
           <span className="text-xs text-muted-foreground mx-1">예시</span>
           {(mode === 'content' ? CONTENT_EXAMPLES[itemSource] : EXAMPLES[mode]).map((k) => (
@@ -186,7 +184,7 @@ export function SearchPage() {
               <Empty>찾고 싶은 데이터를 문장으로 입력해 주세요.</Empty>
             ) : (
               <Results loading={natural.isLoading} error={natural.error}>
-                <SearchEvidence tokens={natural.tokens} rarest={natural.rarest} />
+                <SearchEvidence tokens={natural.tokens} rarest={natural.rarest} expansions={natural.expansions} />
                 <ResultGroupAccordion groups={natural.groups} />
               </Results>
             ))}

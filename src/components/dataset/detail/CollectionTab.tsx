@@ -6,6 +6,7 @@ import { RunButton } from '@/components/dataset/DatasetActions'
 import { TrendChart } from '@/components/dataset/TrendChart'
 import type { Dataset } from '@/types/dataset'
 import { PlannedSection } from '@/components/common/NotReady'
+import { LineageView } from '@/components/dataset/detail/LineageView'
 import { periodLabel, registryStatusLabel, runActorLabel, runKindLabel, runStatusLabel } from '@/lib/labels'
 
 const t = (v?: string | null) => (v ? v.slice(0, 16).replace('T', ' ') : '—')
@@ -19,6 +20,11 @@ export function CollectionTab({ dataset, manage = false }: { dataset: Dataset; m
 
   return (
     <div className="space-y-5">
+      <section className="rounded-md border p-5">
+        <h2 className="mb-1 font-semibold">리니지 — 원천에서 제공까지</h2>
+        <p className="mb-3 text-xs text-muted-foreground">이 데이터가 어디서 와서 어떤 처리를 거쳐 어떻게 제공되는지 보여 드립니다.</p>
+        <LineageView datasetId={dataset.dataset_id} />
+      </section>
       <section className="rounded-md border p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">수집 상태</h2>

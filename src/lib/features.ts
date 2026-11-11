@@ -76,14 +76,14 @@ export const FEATURES: Feature[] = [
     note: '아이템 단위 하이브리드 검색과 영상 AI 요약을 제공합니다' },
   { id: 'search.federated', label: '외부 포털 연합 검색 (CKAN·SDMX)', task: 'C6', status: 'partial', screen: '/admin/integrations',
     note: 'CKAN(캐나다 공개데이터)은 같은 색인에 합류했습니다. SDMX 통계표 수집·적재는 와이즈넛이 맡으며(연계 예정), 적재되면 통합 검색에 함께 나옵니다' },
-  { id: 'search.synonym', label: '동의어·유의어 확장', task: 'C1', status: 'planned', screen: '/search',
-    note: 'C1 목표선입니다. 동의어 사전이 없어 "전기차"로 "EV"를 찾지 못합니다' },
-  { id: 'search.fieldWeight', label: '필드 가중치 조절', task: 'C1', status: 'planned', screen: '/search',
-    note: 'C1 목표선입니다. 지금은 제목·설명·키워드를 같은 가중치로 봅니다' },
+  { id: 'search.synonym', label: '동의어·유의어 확장', task: 'C1', status: 'ready', screen: '/search',
+    note: '동의어 사전(configs/synonyms.yaml)으로 "전기차"를 찾으면 "EV"도 키워드 검색에 더합니다. 사전 관리 화면은 아직입니다' },
+  { id: 'search.fieldWeight', label: '필드 가중치 조절', task: 'C1', status: 'partial', screen: '/search',
+    note: '제목 일치 가중치를 API(title_weight)로 조절할 수 있습니다. 영상 평가셋에서 순위를 떨어뜨려 기본은 끕니다' },
   { id: 'search.structured', label: '정형 데이터 검색', task: 'A3', status: 'planned', screen: '/search',
     note: 'meta_datagokr_file 0건입니다. 저장 형식(vec_role)·임베딩 모델 규약을 와이즈넛과 협의 중입니다(D-2)' },
-  { id: 'search.autocomplete', label: '검색어 자동완성', task: 'C1', status: 'planned', screen: '/search',
-    note: '계획서에 명시되지는 않았으나 포털 기본 기능입니다. 질의 기록을 남기지 않아 근거 데이터가 없습니다' },
+  { id: 'search.autocomplete', label: '검색어 자동완성', task: 'C1', status: 'ready', screen: '/search',
+    note: '볼 수 있는 데이터셋의 제목·키워드에서 고릅니다. 검색어를 저장하지 않으므로 검색 기록 기반 추천은 하지 않습니다' },
   { id: 'search.saved', label: '검색 조건 저장·알림', task: 'D1', status: 'planned', screen: '/search',
     note: '시제품 로그인은 있으나 검색 조건·알림을 사용자별로 저장하는 서버 기능이 없습니다. 정식 계정은 케이웨어(K4) 통합 인증과 연계합니다' },
 
@@ -114,7 +114,7 @@ export const FEATURES: Feature[] = [
     note: '전체 공개이면서 원천 라이선스가 재배포를 허용하는 데이터만 내려받을 수 있습니다(결정 7). 안 되는 데이터는 사유를 보여 줍니다. 허브 업로드는 하지 않습니다' },
   { id: 'detail.api', label: 'OpenAPI로 호출하기', task: 'C6', status: 'ready', screen: '/catalog/:id', note: '/docs' },
   { id: 'detail.bookmark', label: '관심 데이터셋 담기·구독', task: 'D1', status: 'partial', screen: '/catalog/:id', note: '관심 담기는 동작합니다. 서버 저장소가 없어 이 브라우저에만 저장됩니다(My Catalog)' },
-  { id: 'detail.lineage', label: '리니지 (원본 → 가공 경로)', task: 'C5', status: 'planned', screen: '/catalog/:id', note: 'C5 목표선(리니지 자동 수집)입니다' },
+  { id: 'detail.lineage', label: '리니지 (원본 → 가공 경로)', task: 'C5', status: 'ready', screen: '/catalog/:id', note: '수집 정보 탭에서 원천·수집·저장·가공·제공 단계와 최근 수집 실행을 보여 줍니다' },
 
   // ── 관계 ─────────────────────────────────────────────────────────────
   { id: 'graph.view', label: '관계 지도 (다단계)', task: 'B3', status: 'ready', screen: '/catalog/:id/graph',
@@ -126,8 +126,8 @@ export const FEATURES: Feature[] = [
   // ── 데이터 합치기 ─────────────────────────────────────────────────────
   { id: 'bundle.purpose', label: '활용 목적 → 데이터셋 묶음', task: 'C2', status: 'ready', screen: '/bundle',
     note: '검색 씨앗과 관계 1-hop 확장 결과를 순위 결합합니다. 묶인 근거를 항목마다 붙입니다' },
-  { id: 'bundle.package', label: '묶음을 패키지로 내려받기', task: 'C5', status: 'planned', screen: '/bundle', note: 'C5 패키징 API가 먼저 필요합니다' },
-  { id: 'bundle.history', label: '사용 이력 반영 추천', task: 'C2', status: 'planned', screen: '/bundle', note: 'C2 목표선입니다. 클릭·조회를 기록하지 않습니다' },
+  { id: 'bundle.package', label: '묶음을 패키지로 내려받기', task: 'C5', status: 'ready', screen: '/bundle', note: '묶음의 데이터셋(최대 20개)을 서명된 신뢰 패키지 하나로 내려받습니다' },
+  { id: 'bundle.history', label: '사용 이력 반영 추천', task: 'C2', status: 'ready', screen: '/bundle', note: '씨앗 데이터를 본 사람들이 함께 본 데이터를 묶음에 넣고 근거를 보여 줍니다(서로 다른 사람 2명 이상일 때만). 상세 화면에도 "함께 본 데이터"가 나옵니다' },
   { id: 'bundle.llm', label: 'LLM 목적 해석·질의 확장', task: 'C7', status: 'planned', screen: '/bundle', note: 'C7 미착수입니다. 로컬 sLLM이 없습니다' },
 
   // ── 데이터셋 관리 ─────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ export const FEATURES: Feature[] = [
   { id: 'search.categoryTree', label: '카테고리 트리 (검색 필터)', task: 'C1', status: 'ready', screen: '/search',
     note: '대분류 → 중분류 순으로 건수를 함께 표시합니다. 건수가 0인 중분류는 숨깁니다' },
   { id: 'search.treemap', label: '카테고리 트리맵', task: 'C1', status: 'ready', screen: '/search/category', note: '면적은 데이터셋 수를 나타내며, 대분류에서 중분류로 내려갈 수 있습니다' },
-  { id: 'search.popular', label: '인기 검색어', task: 'C1', status: 'planned', screen: '/', note: '검색 기록을 남기지 않습니다. 지금은 실제 데이터에서 고른 예시 검색어를 보여 줍니다' },
+  { id: 'search.popular', label: '인기 검색어', task: 'C1', status: 'planned', screen: '/', note: '개인정보 안내에 따라 검색어를 저장하지 않아 만들지 않았습니다. 지금은 실제 데이터에서 고른 예시 검색어를 보여 줍니다' },
   { id: 'catalog.standard', label: '카탈로그 표준 용어', task: 'D1', status: 'planned', screen: '/search/standard',
     note: '표준 용어·도메인 사전 백엔드가 없습니다. 정형 컬럼 표준화(와이즈넛 dcat_dataset_attr)와 함께 정합니다' },
   { id: 'support.notice', label: '공지사항', task: 'D2', status: 'planned', screen: '/support/notice', note: '게시판 백엔드가 없습니다' },
@@ -189,13 +189,13 @@ export const FEATURES: Feature[] = [
   { id: 'share.board', label: '데이터 활용 사례', task: 'D2', status: 'planned', screen: '/support/share', note: '실증(D2) 결과가 쌓이면 채웁니다' },
   { id: 'my.requests', label: '내 데이터 요청 내역', task: 'D1', status: 'planned', screen: '/mypage', note: '데이터 요청 기능과 사용자별 요청 저장소가 먼저 필요합니다' },
   { id: 'my.reviews', label: '리뷰 데이터', task: 'D1', status: 'planned', screen: '/mypage', note: '리뷰 저장소가 없습니다' },
-  { id: 'my.extracted', label: '데이터 추출(내려받기) 내역', task: 'C5', status: 'planned', screen: '/mypage', note: '내려받기는 활용 기록으로 남기지만, 사용자별 내역 화면은 없습니다' },
+  { id: 'my.extracted', label: '데이터 추출(내려받기) 내역', task: 'C5', status: 'ready', screen: '/mypage', note: '마이페이지 내려받기 내역 탭에서 최근 90일 내려받은 데이터를 봅니다(로그인 계정 기준)' },
 
 
   // ════ 연구계획서 기준 재검토에서 추가 (2026-11-05) ════════════════════════════
   // ── 모비젠 RFP 추가 제안 ──
   { id: 'm5.tamper', label: '위·변조·임의 변경 방지 (무결성 검증)', task: 'M5', status: 'partial', screen: '/catalog/:id',
-    note: '패키지 SHA-256·공개키 서명·손상 블록 복원·암호화와 검증 CLI가 있습니다. 원본·메타데이터 변경 감시와 포털 검증 화면은 없습니다' },
+    note: '패키지 공개키 서명·체크섬·손상 블록 복원·암호화와 포털 검증 화면(/verify)이 있습니다. 원본·메타데이터 변경 감시는 없습니다' },
   { id: 'm6.vdap', label: 'IRIS VDAP 등 분석·시각화 도구로 보내기', task: 'M6', status: 'planned', screen: '/catalog/:id',
     note: 'RFP 추가 제안 ⑥입니다. 연계 규격이 정해지지 않았습니다' },
   { id: 'm7.hub', label: 'GPT 스토어·허깅페이스 연동', task: 'M7', status: 'partial', screen: '/admin/integrations', note: 'RFP 추가 제안 ⑦입니다. 허깅페이스 형식 내려받기(반출 판정 포함)는 구현했고, 허브 업로드와 GPT 스토어 연동은 아직입니다' },
@@ -253,7 +253,7 @@ export const FEATURES: Feature[] = [
   // ── 관리자 포털 (참고: 모비젠 DATA CATALOG) ──
   { id: 'adm.usage', label: '데이터 활용 현황 — 접속자·조회·추출·요청 집계', task: 'ADM', status: 'partial', screen: '/admin/usage',
     note: '조회·내려받기 수, 로그인·비로그인 방문 수, 일별 추이, 많이 활용된 데이터셋을 기간(7·30·90일)별로 보여 줍니다. 기록 테이블 마이그레이션은 승인 대기입니다. 요청 집계는 데이터 요청 기능이 먼저 필요합니다' },
-  { id: 'adm.logs', label: '이력 조회 — 로그인·상세조회·다운로드·요청', task: 'ADM', status: 'planned', screen: '/admin/usage', note: '상세 조회·내려받기는 활용 기록으로 남기지만, 건별 이력을 조회하는 화면은 없습니다. 로그인·요청 이력은 기록하지 않습니다' },
+  { id: 'adm.logs', label: '이력 조회 — 로그인·상세조회·다운로드·요청', task: 'ADM', status: 'partial', screen: '/admin/usage', note: '내려받기는 건별 내역(시각·데이터셋·형식·누가)을 관리자 활용 현황에서 봅니다. 로그인·요청 이력은 기록하지 않습니다' },
   { id: 'usage.record', label: '활용 기록 — 상세 조회·내려받기 이벤트 기록', task: 'D1', status: 'partial', screen: '/catalog/:id',
     note: '상세 화면을 열면 조회를, 패키지·JSON-LD를 받으면 서버가 내려받기를 기록합니다. 같은 사람의 30분 내 반복은 한 번으로 셉니다. IP·브라우저 정보·검색어는 남기지 않습니다. 누구인지 모르는 API 직접 호출은 따로 셉니다' },
   { id: 'usage.detailCount', label: '데이터셋별 활용 수 (최근 30일 조회·내려받기)', task: 'D1', status: 'partial', screen: '/catalog/:id',
@@ -269,8 +269,8 @@ export const FEATURES: Feature[] = [
   { id: 'adm.board', label: '공지·FAQ·데이터 요청·활용 사례 관리', task: 'ADM', status: 'planned', screen: '/support/notice', note: '게시판 백엔드가 없습니다' },
   { id: 'search.advFilter', label: '상세 필터 — 조건 그룹(AND/OR)·추가 속성 필터', task: 'C1', status: 'planned', screen: '/search',
     note: '참고 포털 기능입니다. 지금은 단일 조건 필터만 지원합니다' },
-  { id: 'detail.extract', label: '데이터 추출 — 파일·API로 내려받기', task: 'C5', status: 'partial', screen: '/catalog/:id',
-    note: 'JSON-LD·신뢰 패키지·OpenAPI는 있습니다. 아이템 원본(CSV) 단독 추출과 추출 이력은 없습니다' },
+  { id: 'detail.extract', label: '데이터 추출 — 파일·API로 내려받기', task: 'C5', status: 'ready', screen: '/catalog/:id',
+    note: 'JSON-LD·신뢰 패키지·아이템 CSV·묶음 패키지·OpenAPI로 내려받습니다. 내려받기 내역은 마이페이지와 관리자 활용 현황에서 봅니다' },
 
 
   // ── 표준·확산·실증 ──

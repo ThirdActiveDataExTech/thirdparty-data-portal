@@ -4,7 +4,7 @@ import type { RarestToken } from '@/types/dataset'
 // 검색이 질의를 어떻게 읽었는지 보여 준다.
 // 최희귀어의 문서빈도가 0이면 "그 말이 색인에 전혀 없다" — 결과가 나와도
 // 답이 없을 가능성이 높다(ADR-018: 벡터 점수만으로는 '결과 없음'을 판정할 수 없다).
-export function SearchEvidence({ tokens, rarest }: { tokens: string[]; rarest: RarestToken | null }) {
+export function SearchEvidence({ tokens, rarest, expansions = [] }: { tokens: string[]; rarest: RarestToken | null; expansions?: string[] }) {
   if (!tokens.length && !rarest) return null
   const absent = rarest?.absent
   return (
@@ -18,6 +18,11 @@ export function SearchEvidence({ tokens, rarest }: { tokens: string[]; rarest: R
         {tokens.length > 0 && (
           <p>
             형태소 분석: {tokens.map((t) => <code key={t} className="mr-1 rounded bg-background px-1">{t}</code>)}
+          </p>
+        )}
+        {expansions.length > 0 && (
+          <p>
+            동의어도 함께 찾았습니다: {expansions.map((t) => <code key={t} className="mr-1 rounded bg-background px-1">{t}</code>)}
           </p>
         )}
         {rarest && (

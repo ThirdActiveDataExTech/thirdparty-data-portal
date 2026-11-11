@@ -111,9 +111,9 @@ export interface BundleItem {
   dataset_id: string
   title: string
   score: number
-  reached_by: 'search' | 'relation' | 'both'
+  reached_by: 'search' | 'relation' | 'usage' | 'both' | 'expanded'
   why: string
-  paths: { how: string; search_rank?: number; via?: string; via_title?: string; relation_type?: string; shared_keywords: string[] }[]
+  paths: { how: string; search_rank?: number; via?: string; via_title?: string; relation_type?: string; shared_keywords: string[]; people?: number | null }[]
 }
 export const discover = (purpose: string, top_k = 10) =>
   apiGet<{ purpose: string; seeds: unknown[]; bundle: BundleItem[]; note?: string }>('/v1/discover', { purpose, top_k })

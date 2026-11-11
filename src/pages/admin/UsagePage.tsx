@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Code2, Download, Eye, Info, UserRound, Users } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 import { useUsageSummary } from '@/hooks/useUsage'
+import { getAdminDownloads } from '@/services/usageService'
 import { visibilityLabel } from '@/lib/labels'
 import { cn } from '@/lib/utils'
 import type { UsageSummary } from '@/services/usageService'
@@ -17,7 +19,7 @@ type Period = (typeof PERIODS)[number]
 const VIEW_COLOR = 'hsl(var(--primary))'
 const DOWNLOAD_COLOR = '#eb6834'
 
-const DOWNLOAD_DETAIL: Record<string, string> = { package: '패키지', jsonld: 'JSON-LD', hf: '허깅페이스 형식' }
+const DOWNLOAD_DETAIL: Record<string, string> = { package: '패키지', jsonld: 'JSON-LD', hf: '허깅페이스 형식', csv: '아이템 CSV', bundle: '묶음 패키지' }
 
 /** 서버와 같은 기준(Asia/Seoul)의 YYYY-MM-DD */
 const kstDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' })
@@ -139,7 +141,34 @@ function SummaryBody({ data, days }: { data: UsageSummary; days: number }) {
       </Panel>
 
       <ApiCalls api={data.api} days={days} />
+      <DownloadsPanel days={days} />
     </>
+  )
+}
+
+/** 건별 내려받기 내역 — 언제·무엇을·어떤 형식으로·누가(로그인 계정 / 비로그인 / API 직접 호출) */
+function DownloadsPanel({ days }: { days: number }) {
+  const { data } = useQuery({ queryKey: ['admin-downloads', days], queryFn: () => getAdminDownloads(days) })
+  return (
+    <Panel title="내려받기 내역" desc={`최근 ${days}일 내려받기를 건별로 보여 줍니다(최대 200건). 비로그인은 사람을 특정할 수 없어 '비로그인'으로만 표시합니다.`}>
+      {!data?.items.length ? <EmptyState>{data ? '내려받기 기록이 없습니다.' : '불러오는 중...'}</EmptyState> : (
+        <div className="max-h-96 overflow-auto rounded-md border">
+          <table className="w-full text-sm">
+            <thead className={theadCls}><tr>
+              <th className={thCls}>시각</th><th className={thCls}>데이터셋</th><th className={thCls}>형식</th><th className={thCls}>누가</th>
+            </tr></thead>
+            <tbody>{data.items.map((d, i) => (
+              <tr key={i} className="border-t">
+                <td className={cn(tdCls, 'whitespace-nowrap tabular-nums')}>{d.at.slice(0, 16).replace('T', ' ')}</td>
+                <td className={tdCls}><Link to={`/admin/datasets/${encodeURIComponent(d.dataset_id)}`} className="hover:text-primary">{d.title ?? d.dataset_id}</Link></td>
+                <td className={cn(tdCls, 'whitespace-nowrap')}>{d.format}</td>
+                <td className={cn(tdCls, 'whitespace-nowrap text-xs')}>{d.who}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
   )
 }
 

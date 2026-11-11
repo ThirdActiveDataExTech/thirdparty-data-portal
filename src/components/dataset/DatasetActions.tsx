@@ -102,7 +102,10 @@ export function PackageButton({ dataset }: { dataset: Dataset }) {
               <p>서명: 공개키 서명(Ed25519) · 지문 <span className="font-mono text-xs">{key.fingerprint}</span></p>
               <p className="text-muted-foreground">공개키를 받아 두고 아래처럼 확인하면, 이 포털에서 만든 패키지인지까지 확인됩니다.</p>
               <pre className="overflow-x-auto rounded bg-background p-2 text-[11px]">python scripts/package_dataset.py verify 패키지.zip --pubkey thirdeye_package_signing.pub.pem</pre>
-              <Button size="sm" variant="ghost" className="h-7 px-2" onClick={savePublicKey}>공개키 받기</Button>
+              <div className="flex gap-1">
+                <Button size="sm" variant="ghost" className="h-7 px-2" onClick={savePublicKey}>공개키 받기</Button>
+                <Button size="sm" variant="ghost" className="h-7 px-2" asChild><a href="/verify">포털에서 검증하기</a></Button>
+              </div>
             </div>
           )}
           {!isLoading && !key && (

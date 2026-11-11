@@ -105,3 +105,16 @@ export async function getUsageSummary(days = 30): Promise<UsageSummary> {
     },
   }
 }
+
+/** 이 데이터셋을 본 사람들이 함께 본 데이터셋(서로 다른 사람 2명 이상일 때만) */
+export interface AlsoViewed { available: boolean; items: { dataset_id: string; title: string; people: number }[] }
+export const getAlsoViewed = (datasetId: string) =>
+  apiGet<AlsoViewed>(`/v1/usage/also-viewed/${enc(datasetId)}`)
+
+export interface DownloadRow { at: string; dataset_id: string; title: string | null; format: string; who?: string }
+/** 내 내려받기 내역(로그인) */
+export const getMyDownloads = (days = 90) =>
+  apiGet<{ available: boolean; items: DownloadRow[] }>('/v1/my/downloads', { days })
+/** 관리자 — 건별 내려받기 내역 */
+export const getAdminDownloads = (days = 30) =>
+  apiGet<{ available: boolean; items: DownloadRow[] }>('/v1/console/usage/downloads', { days, limit: 200 })

@@ -27,6 +27,7 @@ export function useNaturalLanguageSearch(text: string, enabled = true) {
     ...query,
     groups: query.data ? groupSearchResults(query.data.results) : [],
     tokens: query.data?.tokens ?? [],
+    expansions: query.data?.expansions ?? [],
     rarest: query.data?.rarest ?? null,
   }
 }

@@ -34,6 +34,8 @@ interface HybridHit {
 interface HybridResponse {
   query: string
   tokens: string[]
+  /** 키워드 검색에 더한 동의어 토큰과 가중치 */
+  expansions?: Record<string, number>
   rarest_token: RarestToken | null
   total: number
   hits: HybridHit[]
@@ -42,6 +44,7 @@ interface HybridResponse {
 export interface NaturalSearchResult {
   results: SearchResult[]
   tokens: string[]
+  expansions: string[]
   rarest: RarestToken | null
 }
 
@@ -58,7 +61,8 @@ export async function searchByNaturalLanguage(query: string): Promise<NaturalSea
     limit: 50,
     explain: true,
   })
-  if (res.hits.length === 0) return { results: [], tokens: res.tokens, rarest: res.rarest_token }
+  const expansions = Object.keys(res.expansions ?? {})
+  if (res.hits.length === 0) return { results: [], tokens: res.tokens, expansions, rarest: res.rarest_token }
 
   const ids = res.hits.map((h) => h.id)
   const cat = await apiGet<{ items: CatalogRow[] }>('/v1/console/datasets', {
@@ -78,7 +82,14 @@ export async function searchByNaturalLanguage(query: string): Promise<NaturalSea
       searchRank: i + 1,
     })
   })
-  return { results, tokens: res.tokens, rarest: res.rarest_token }
+  return { results, tokens: res.tokens, expansions, rarest: res.rarest_token }
+}
+
+export interface Suggestion { text: string; kind: 'dataset' | 'keyword'; dataset_id?: string; datasets?: number }
+/** 검색어 자동완성 — 볼 수 있는 데이터셋의 제목·키워드에서(검색 기록은 쓰지 않는다) */
+export async function getSuggestions(q: string): Promise<Suggestion[]> {
+  const r = await apiGet<{ items: Suggestion[] }>('/v1/search/suggest', { q, limit: 8 })
+  return r.items ?? []
 }
 
 export type ItemSource = 'video' | 'news' | 'blog'

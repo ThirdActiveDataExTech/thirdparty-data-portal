@@ -6,6 +6,7 @@ import { DATA_TYPE_LABEL, toDataType } from '@/types/dataset'
 import { PlannedSection } from '@/components/common/NotReady'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { MyDatasetsPanel } from '@/pages/my/MyDatasetsPanel'
+import { MyDownloads } from '@/pages/my/MyDownloads'
 
 // My Catalog (참고: 모비젠 DATA CATALOG)
 //  - 내가 등록한 데이터: 서버(/v1/my) — 수집 현황·실패 안내·분류 확정. 사용자는 시제품 사용자(로그인 전)
@@ -23,7 +24,11 @@ export function MyCatalogPage() {
         <TabsList>
           <TabsTrigger value="mine">내가 등록한 데이터</TabsTrigger>
           <TabsTrigger value="viewed">최근 본·관심 데이터</TabsTrigger>
+          <TabsTrigger value="downloads">내려받기 내역</TabsTrigger>
         </TabsList>
+        <TabsContent value="downloads" className="mt-4">
+          <MyDownloads />
+        </TabsContent>
         <TabsContent value="mine" className="mt-4">
           <MyDatasetsPanel />
         </TabsContent>
@@ -37,10 +42,9 @@ export function MyCatalogPage() {
       </Tabs>
       <section className="space-y-2 border-t pt-5 opacity-80" aria-label="준비 중인 기능">
         <h2 className="text-xs font-medium text-muted-foreground">준비 중인 기능</h2>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-2">
           <PlannedSection feature="my.requests" />
           <PlannedSection feature="my.reviews" />
-          <PlannedSection feature="my.extracted" />
         </div>
       </section>
     </div>

@@ -15,6 +15,8 @@ import { rememberDataset } from '@/hooks/useRecentlyViewed'
 import { HfExportButton, PackageButton } from '@/components/dataset/DatasetActions'
 import { useFavorites } from '@/hooks/useFavorites'
 import { useDatasetUsage, useRecordView } from '@/hooks/useUsage'
+import { AlsoViewed } from '@/components/dataset/AlsoViewed'
+import { itemsCsvUrl } from '@/services/datasetService'
 import { MetadataTab } from '@/components/dataset/detail/MetadataTab'
 import { PreviewTab } from '@/components/dataset/detail/PreviewTab'
 import { RelationsTab } from '@/components/dataset/detail/RelationsTab'
@@ -84,6 +86,14 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
               메타데이터 (JSON-LD)
             </Button>
             <PackageButton dataset={dataset} />
+            {dataset.dataType !== 'external_catalog' && (
+              <Button variant="outline" size="sm" onClick={() =>
+                downloadWithAuth(itemsCsvUrl(dataset.dataset_id), `${dataset.dataset_id.replace(/[:/]/g, '_')}_items.csv`)
+                  .catch((e) => toast.error(`내려받지 못했습니다: ${(e as Error).message}`))}>
+                <Download className="mr-1 h-3.5 w-3.5" />
+                아이템 CSV
+              </Button>
+            )}
             <HfExportButton dataset={dataset} />
             <Button variant="outline" size="sm" asChild>
               <Link to={`/catalog/${encodeURIComponent(dataset.dataset_id)}/graph`}>
@@ -127,8 +137,9 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
           <TabsTrigger value="collection">수집 정보</TabsTrigger>
           <TabsTrigger value="community">사용자 참여·품질</TabsTrigger>
         </TabsList>
-        <TabsContent value="overview" className="mt-4">
+        <TabsContent value="overview" className="mt-4 space-y-4">
           <MetadataTab dataset={dataset} />
+          {mode === 'view' && <AlsoViewed datasetId={dataset.dataset_id} />}
         </TabsContent>
         <TabsContent value="preview" className="mt-4">
           <PreviewTab dataset={dataset} />

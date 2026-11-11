@@ -1,5 +1,5 @@
 import type { Dataset, PortalStats } from '@/types/dataset'
-import { ApiError, apiDelete, apiGet, apiPatch, apiPost, enc } from '@/services/api'
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost, apiUpload, enc } from '@/services/api'
 import { toDataset, type CatalogRow } from '@/services/adapters'
 
 export interface ListDatasetsParams {
@@ -237,3 +237,39 @@ export function getDatasetStatus(datasetId: string) {
 
 /** DCAT JSON-LD 내려받기 주소 (공개 API) */
 export const jsonldUrl = (datasetId: string) => `/v1/datasets/${enc(datasetId)}/jsonld`
+
+/** 리니지 — 원천·수집·저장·가공·제공 단계와 최근 수집 실행 */
+export interface LineageStage { key: string; label: string; items: { label: string; value: string | null; link?: boolean }[] }
+export interface Lineage {
+  dataset_id: string
+  title: string
+  stages: LineageStage[]
+  recent_runs: { activity: string; trigger: string; started_at: string | null; ended_at: string | null; status: string; rows: number | null }[]
+}
+export const getLineage = (datasetId: string) => apiGet<Lineage>(`/v1/datasets/${enc(datasetId)}/lineage`)
+
+/** 아이템 원본 행만 CSV로 */
+export const itemsCsvUrl = (datasetId: string) => `/v1/console/datasets/${enc(datasetId)}/items.csv`
+
+/** 받은 신뢰 패키지를 포털의 공식 공개키로 검증(로그인) */
+export interface PackageVerifyResult {
+  ok: boolean
+  signature_ok: boolean
+  files_ok: boolean
+  signatures: Record<string, 'ok' | 'fail' | 'unchecked'>
+  signer_trusted: boolean
+  signer_fingerprint: string | null
+  server_key_configured: boolean
+  problems: string[]
+  repairable: string[]
+  unrepairable: string[]
+  manifest: { dataset_id: string; version: string; created_at: string; manifest_version: string; file_count: number; total_bytes: number } | null
+  source_title: string | null
+  quality: { passed: number; failed: number } | null
+  collection_runs: number
+}
+export async function verifyPackage(file: File) {
+  const fd = new FormData()
+  fd.append('file', file)
+  return apiUpload<PackageVerifyResult>('/v1/packaging/verify', fd)
+}
