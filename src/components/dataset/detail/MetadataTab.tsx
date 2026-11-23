@@ -24,6 +24,17 @@ const CODE_LABEL: Partial<Record<keyof DatasetMetadata, (v: string) => string>> 
   spatial: spatialLabel,
 }
 
+const SUBJECT_KEY: Record<string, string> = { channels: '채널', videos: '영상' }
+
+// YouTube 수집 대상은 [{channels:[…], videos:[…]}] 처럼 객체가 온다 — String()이면 [object Object]가 된다
+function plain(v: unknown): string {
+  if (v && typeof v === 'object' && !Array.isArray(v))
+    return Object.entries(v as Record<string, unknown>)
+      .map(([k, x]) => `${SUBJECT_KEY[k] ?? k} ${Array.isArray(x) ? `${x.length}개` : String(x)}`)
+      .join(' · ')
+  return String(v)
+}
+
 const VIS_TEXT: Record<string, string> = { PUBLIC: '전체 공개', ORG: '기관 내부', PRIVATE: '비공개' }
 
 export function MetadataTab({ dataset }: { dataset: Dataset }) {
@@ -66,9 +77,9 @@ export function MetadataTab({ dataset }: { dataset: Dataset }) {
 function Row({ label, value, type, raw }: { label: string; value: unknown; type?: string; raw?: string }) {
   let display: string
   if (value == null || value === '' || (Array.isArray(value) && value.length === 0)) display = '—'
-  else if (Array.isArray(value)) display = value.join(', ')
+  else if (Array.isArray(value)) display = value.map(plain).join(', ')
   else if (type === 'timestamptz' && typeof value === 'string') display = value.slice(0, 16).replace('T', ' ')
-  else display = String(value)
+  else display = plain(value)
   const isUrl = /^https?:\/\//.test(display)
   return (
     <div className="flex gap-2 border-b border-dashed py-1.5 last:border-0">
