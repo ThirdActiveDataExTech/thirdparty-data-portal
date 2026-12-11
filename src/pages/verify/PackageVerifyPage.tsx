@@ -4,9 +4,18 @@ import { CheckCircle2, ShieldCheck, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
-import { verifyPackage, type PackageVerifyResult } from '@/services/datasetService'
+import { verifyPackage, type PackageQualityColumn, type PackageVerifyResult } from '@/services/datasetService'
 
 const SIG: Record<string, string> = { ok: '유효', fail: '불일치', unchecked: '확인 안 함(공유키 없음)' }
+
+const num = (v?: number) => (v === undefined || v === null ? '-' : v.toLocaleString('ko-KR', { maximumFractionDigits: 3 }))
+
+/** 열 하나의 통계 요약 — 숫자 열은 범위·평균·표준편차, 문자 열은 글자 수 */
+function stat(c: PackageQualityColumn) {
+  if (c.type === 'number') return `${num(c.min)} ~ ${num(c.max)} · 평균 ${num(c.mean)} · 표준편차 ${num(c.std)}`
+  if (c.type === 'text') return `평균 ${num(c.avg_length)}자 · 최대 ${num(c.max_length)}자`
+  return '-'
+}
 
 /** 신뢰 패키지 검증(M5·C5) — 받은 zip을 이 포털의 공식 공개키로 확인한다. 파일은 검증 뒤 바로 지운다 */
 export function PackageVerifyPage() {
@@ -69,6 +78,33 @@ export function PackageVerifyPage() {
             {r.quality && (<><dt className="text-muted-foreground">데이터 점검</dt><dd>통과 {r.quality.passed} · 실패 {r.quality.failed} (만든 쪽 기록)</dd></>)}
             <dt className="text-muted-foreground">수집 이력</dt><dd>{r.collection_runs}회 기록</dd>
           </dl>
+          {(r.quality?.tables ?? []).map((t) => (
+            <details key={t.file} className="rounded border text-sm">
+              <summary className="cursor-pointer px-3 py-2">
+                기술통계 — {t.file} · {num(t.rows)}행 · {t.column_count}열{t.duplicate_rows ? ` · 중복 행 ${num(t.duplicate_rows)}` : ''}
+              </summary>
+              <div className="overflow-x-auto border-t">
+                <table className="w-full text-xs">
+                  <thead className="bg-muted/50 text-left text-muted-foreground">
+                    <tr><th className="px-3 py-1.5">열</th><th className="px-3 py-1.5">형식</th><th className="px-3 py-1.5 text-right">빈 값</th>
+                      <th className="px-3 py-1.5 text-right">고유값</th><th className="px-3 py-1.5">통계</th></tr>
+                  </thead>
+                  <tbody>
+                    {t.columns.map((c) => (
+                      <tr key={c.name} className="border-t">
+                        <td className="break-all px-3 py-1.5 font-mono">{c.name}</td>
+                        <td className="px-3 py-1.5">{c.type === 'number' ? '숫자' : c.type === 'text' ? '문자' : '-'}</td>
+                        <td className="px-3 py-1.5 text-right">{(c.empty_ratio * 100).toFixed(1)}%</td>
+                        <td className="px-3 py-1.5 text-right">{num(c.distinct)}{c.distinct_capped ? '+' : ''}</td>
+                        <td className="px-3 py-1.5">{stat(c)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {t.columns_truncated && <p className="px-3 py-1.5 text-muted-foreground">열이 많아 앞의 {t.columns.length}개만 보여 줍니다.</p>}
+              </div>
+            </details>
+          ))}
           {r.problems.length > 0 && (
             <ul className="list-disc space-y-0.5 pl-5 text-sm text-destructive">{r.problems.map((p) => <li key={p}>{p}</li>)}</ul>
           )}

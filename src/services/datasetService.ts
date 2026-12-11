@@ -265,8 +265,30 @@ export interface PackageVerifyResult {
   unrepairable: string[]
   manifest: { dataset_id: string; version: string; created_at: string; manifest_version: string; file_count: number; total_bytes: number } | null
   source_title: string | null
-  quality: { passed: number; failed: number } | null
+  quality: { passed: number; failed: number; tables?: PackageQualityTable[] } | null
   collection_runs: number
+}
+/** 패키지 manifest의 열 기술통계(만든 쪽 기록). 통계를 넣기 전 패키지는 type 이하가 없다 */
+export interface PackageQualityColumn {
+  name: string
+  type?: 'number' | 'text'
+  empty_ratio: number
+  distinct: number
+  distinct_capped?: boolean
+  min?: number
+  max?: number
+  mean?: number
+  std?: number
+  avg_length?: number
+  max_length?: number
+}
+export interface PackageQualityTable {
+  file: string
+  rows: number
+  duplicate_rows?: number
+  column_count: number
+  columns_truncated: boolean
+  columns: PackageQualityColumn[]
 }
 export async function verifyPackage(file: File) {
   const fd = new FormData()
