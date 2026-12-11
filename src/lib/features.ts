@@ -110,7 +110,7 @@ export const FEATURES: Feature[] = [
   { id: 'detail.jsonld', label: '메타데이터 내려받기 (DCAT JSON-LD)', task: 'C6', status: 'ready', screen: '/catalog/:id',
     note: '라우트·함수 두 곳의 문제로 동작하지 않던 기능을 2026-11-04에 복구했습니다' },
   { id: 'detail.package', label: '신뢰 패키지 내려받기 (zip + SHA-256 + 서명)', task: 'C5', status: 'ready', screen: '/catalog/:id',
-    note: '공개키 서명(Ed25519)·손상 복원 정보·수집 이력·데이터 점검·열별 기술통계(숫자: 최솟값·최댓값·평균·표준편차, 문자: 글자 수)를 담은 패키지를 만듭니다. 검증 화면(/verify)에서 기술통계를 볼 수 있습니다. 서버 서명 키(Ed25519)는 배포에 적용되어 있습니다(2026-12-11 확인). 공개키는 /v1/packaging/public-key에서 받습니다' },
+    note: '공개키 서명(Ed25519)·손상 복원 정보·수집 이력·데이터 점검·열별 기술통계(숫자: 최솟값·최댓값·평균·표준편차, 문자: 글자 수)를 담은 패키지를 만듭니다. 검증 화면(/verify)에서 기술통계를 볼 수 있습니다. 데이터 내용이 바뀌면 데이터 버전이 올라가고, 패키지(형식 1.2)에 직전 버전과의 연결(내용 해시)과 변경 요약이 서명과 함께 담깁니다. 상세 화면 "버전 이력" 탭에서 버전 목록과 두 버전 비교를 볼 수 있습니다(서버에 이력 테이블 마이그레이션 적용 필요). 서버 서명 키(Ed25519)는 배포에 적용되어 있습니다(2026-12-11 확인). 공개키는 /v1/packaging/public-key에서 받습니다' },
   { id: 'detail.hfExport', label: '허깅페이스 형식 내려받기 (Parquet + 데이터셋 카드)', task: 'M7', status: 'ready', screen: '/catalog/:id',
     note: '전체 공개이면서 원천 라이선스가 재배포를 허용하는 데이터만 내려받을 수 있습니다(결정 7). 안 되는 데이터는 사유를 보여 줍니다. 허브 업로드는 하지 않습니다' },
   { id: 'detail.api', label: 'OpenAPI로 호출하기', task: 'C6', status: 'ready', screen: '/catalog/:id', note: '/docs' },

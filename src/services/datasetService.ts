@@ -162,6 +162,43 @@ export function getTrend(datasetId: string) {
 /** 신뢰 패키지 주소. 서명키가 서버에 없으면 503과 사유가 온다 */
 export const packageUrl = (datasetId: string) => `/v1/console/datasets/${enc(datasetId)}/package`
 
+/** 패키지 데이터 버전(C5 데이터 히스토리) — 데이터 내용이 바뀐 뒤 처음 내려받을 때 새 번호가 생긴다 */
+export interface PackageChangeSummary {
+  files_added: string[]
+  files_removed: string[]
+  files_changed: string[]
+  tables: { path: string; rows_before: number | null; rows_after: number | null; columns_added: string[]; columns_removed: string[] }[]
+  new_collection_runs: number
+  reference_changed: string[]
+  checks_changed: number
+}
+export interface PackageVersionRef { data_version: number; content_sha256: string; issued_at: string }
+export interface PackageVersion extends PackageVersionRef {
+  file_count: number | null
+  total_bytes: number | null
+  tables: Record<string, { rows: number | null; columns: number }>
+  collection_runs: number
+  changes: PackageChangeSummary | null
+}
+export function getPackageVersions(datasetId: string) {
+  return apiGet<{ dataset_id: string; provisioned: boolean; items: PackageVersion[] }>(
+    `/v1/console/datasets/${enc(datasetId)}/package/versions`)
+}
+export interface PackageCompare {
+  data_version_before: number
+  data_version_after: number
+  files: { added: string[]; removed: string[]; changed: { path: string; bytes_before: number | null; bytes_after: number | null }[]; unchanged: number }
+  tables: { path: string; rows_before: number | null; rows_after: number | null; columns_added: string[]; columns_removed: string[] }[]
+  check_changes: { check: string; target: string; before: boolean | null; after: boolean | null }[]
+  new_collection_runs: { started_at?: string; status?: string; agent?: string }[]
+  reference_changes: Record<string, { before: unknown; after: unknown }>
+  column_stats: { path: string; column: string; changes: Record<string, { before: number | null; after: number | null }> }[]
+  identical_content: boolean
+}
+export function comparePackageVersions(datasetId: string, base: number, target: number) {
+  return apiGet<PackageCompare>(`/v1/console/datasets/${enc(datasetId)}/package/compare`, { base, target })
+}
+
 /** 신뢰 패키지 서명 공개키 — 받은 패키지가 이 서버에서 만든 것인지 확인할 때 쓴다. 서버에 설정이 없으면 null */
 export interface PackagingPublicKey { algorithm: string; fingerprint: string; public_key_pem: string }
 export async function getPackagingPublicKey(): Promise<PackagingPublicKey | null> {
@@ -267,6 +304,18 @@ export interface PackageVerifyResult {
   source_title: string | null
   quality: { passed: number; failed: number; tables?: PackageQualityTable[] } | null
   collection_runs: number
+  /** 형식 1.2 패키지의 데이터 버전(history 절). 1.1 이하면 null */
+  history?: {
+    data_version: number
+    issued_at: string
+    content_sha256: string
+    previous: PackageVersionRef | null
+    changes: PackageChangeSummary | null
+    version_count: number
+    recent_versions: PackageVersionRef[]
+  } | null
+  /** 이전 패키지를 함께 올렸을 때 — linked: true 이어짐 / false 이력에 없음 / null 같은 버전·히스토리 없음 */
+  history_link?: { status: string; linked: boolean | null; note: string } | null
 }
 /** 패키지 manifest의 열 기술통계(만든 쪽 기록). 통계를 넣기 전 패키지는 type 이하가 없다 */
 export interface PackageQualityColumn {
@@ -290,8 +339,9 @@ export interface PackageQualityTable {
   columns_truncated: boolean
   columns: PackageQualityColumn[]
 }
-export async function verifyPackage(file: File) {
+export async function verifyPackage(file: File, previous?: File | null) {
   const fd = new FormData()
   fd.append('file', file)
+  if (previous) fd.append('previous', previous)
   return apiUpload<PackageVerifyResult>('/v1/packaging/verify', fd)
 }

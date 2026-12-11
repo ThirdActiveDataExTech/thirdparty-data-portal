@@ -22,6 +22,7 @@ import { PreviewTab } from '@/components/dataset/detail/PreviewTab'
 import { RelationsTab } from '@/components/dataset/detail/RelationsTab'
 import { FeaturesTab } from '@/components/dataset/detail/FeaturesTab'
 import { CollectionTab } from '@/components/dataset/detail/CollectionTab'
+import { VersionsTab } from '@/components/dataset/detail/VersionsTab'
 import { SourceTypeIcon } from '@/components/dataset/SourceTypeIcon'
 import { platformLabel } from '@/lib/labels'
 
@@ -135,6 +136,7 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
           <TabsTrigger value="relations">연관 데이터셋 ({rels})</TabsTrigger>
           <TabsTrigger value="features">데이터 특징</TabsTrigger>
           <TabsTrigger value="collection">수집 정보</TabsTrigger>
+          <TabsTrigger value="versions">버전 이력</TabsTrigger>
           <TabsTrigger value="community">사용자 참여·품질</TabsTrigger>
         </TabsList>
         <TabsContent value="overview" className="mt-4 space-y-4">
@@ -152,6 +154,9 @@ export function DatasetDetailContent({ dataset, mode }: DatasetDetailContentProp
         </TabsContent>
         <TabsContent value="collection" className="mt-4">
           <CollectionTab dataset={dataset} manage={mode === 'manage'} />
+        </TabsContent>
+        <TabsContent value="versions" className="mt-4">
+          <VersionsTab dataset={dataset} />
         </TabsContent>
         <TabsContent value="community" className="mt-4">
           {/* 연구계획서 케이웨어 과업(④) — 사용자 기반 액티브 메타데이터·적합성 검증·공유.

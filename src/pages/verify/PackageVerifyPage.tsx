@@ -4,11 +4,22 @@ import { CheckCircle2, ShieldCheck, XCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/hooks/useAuth'
-import { verifyPackage, type PackageQualityColumn, type PackageVerifyResult } from '@/services/datasetService'
+import { verifyPackage, type PackageChangeSummary, type PackageQualityColumn, type PackageVerifyResult } from '@/services/datasetService'
 
 const SIG: Record<string, string> = { ok: '유효', fail: '불일치', unchecked: '확인 안 함(공유키 없음)' }
 
 const num = (v?: number) => (v === undefined || v === null ? '-' : v.toLocaleString('ko-KR', { maximumFractionDigits: 3 }))
+
+/** 직전 버전 대비 변경 한 줄 */
+function historySummary(c: PackageChangeSummary) {
+  const parts = c.tables.map((tb) => `${tb.path.replace(/^data\//, '')} 행 ${num(tb.rows_before ?? undefined)} → ${num(tb.rows_after ?? undefined)}`
+    + (tb.columns_added.length ? ` · 열 추가 ${tb.columns_added.join(', ')}` : '')
+    + (tb.columns_removed.length ? ` · 열 삭제 ${tb.columns_removed.join(', ')}` : ''))
+  if (c.new_collection_runs) parts.push(`새 수집 ${c.new_collection_runs}회`)
+  if (c.reference_changed.length) parts.push(`정보 변경 ${c.reference_changed.join(', ')}`)
+  if (!parts.length && c.files_changed.length) parts.push(`내용 변경 ${c.files_changed.length}개 파일`)
+  return parts.join(' · ') || '변경 없음'
+}
 
 /** 열 하나의 통계 요약 — 숫자 열은 범위·평균·표준편차, 문자 열은 글자 수 */
 function stat(c: PackageQualityColumn) {
@@ -21,8 +32,10 @@ function stat(c: PackageQualityColumn) {
 export function PackageVerifyPage() {
   const { user } = useAuth()
   const ref = useRef<HTMLInputElement>(null)
+  const prevRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState('')
+  const [prev, setPrev] = useState<File | null>(null)
   const [r, setR] = useState<PackageVerifyResult | null>(null)
 
   const pick = async (f?: File) => {
@@ -31,7 +44,7 @@ export function PackageVerifyPage() {
     setBusy(true)
     setR(null)
     try {
-      setR(await verifyPackage(f))
+      setR(await verifyPackage(f, prev))
     } catch (e) {
       toast.error((e as Error).message)
     } finally {
@@ -54,6 +67,13 @@ export function PackageVerifyPage() {
           <input ref={ref} type="file" accept=".zip,application/zip" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
           <Button onClick={() => ref.current?.click()} disabled={busy}>{busy ? '검증 중…' : '패키지 고르기'}</Button>
           <span className="text-sm text-muted-foreground">{name || '선택한 파일이 없습니다'}</span>
+          <div className="flex w-full flex-wrap items-center gap-2 border-t pt-3 text-sm">
+            <input ref={prevRef} type="file" accept=".zip,application/zip" className="hidden"
+              onChange={(e) => setPrev(e.target.files?.[0] ?? null)} />
+            <Button size="sm" variant="outline" onClick={() => prevRef.current?.click()} disabled={busy}>예전에 받은 패키지(선택)</Button>
+            <span className="text-muted-foreground">{prev ? prev.name : '함께 올리면 데이터 버전이 이어지는지도 확인합니다'}</span>
+            {prev && <Button size="sm" variant="ghost" className="h-7 px-2" onClick={() => { setPrev(null); if (prevRef.current) prevRef.current.value = '' }}>빼기</Button>}
+          </div>
         </div>
       )}
       {r && (
@@ -77,6 +97,19 @@ export function PackageVerifyPage() {
             <dt className="text-muted-foreground">파일 체크섬</dt><dd>{r.files_ok ? '전부 일치' : '불일치'}</dd>
             {r.quality && (<><dt className="text-muted-foreground">데이터 점검</dt><dd>통과 {r.quality.passed} · 실패 {r.quality.failed} (만든 쪽 기록)</dd></>)}
             <dt className="text-muted-foreground">수집 이력</dt><dd>{r.collection_runs}회 기록</dd>
+            {r.history && (<>
+              <dt className="text-muted-foreground">데이터 버전</dt>
+              <dd>v{r.history.data_version} (처음 발급 {r.history.issued_at.slice(0, 16).replace('T', ' ')})
+                {r.history.previous ? ` · 직전 v${r.history.previous.data_version}` : ' · 첫 버전'}</dd>
+              {r.history.changes && (<>
+                <dt className="text-muted-foreground">직전 대비</dt>
+                <dd>{historySummary(r.history.changes)}</dd>
+              </>)}
+            </>)}
+            {r.history_link && (<>
+              <dt className="text-muted-foreground">예전 패키지</dt>
+              <dd className={r.history_link.linked === false ? 'text-destructive' : ''}>{r.history_link.note}</dd>
+            </>)}
           </dl>
           {(r.quality?.tables ?? []).map((t) => (
             <details key={t.file} className="rounded border text-sm">
