@@ -160,7 +160,7 @@ export const FEATURES: Feature[] = [
     note: '기관·원천 구분 없이 보여 줍니다. 정형(와이즈넛)도 같은 운영 테이블을 쓰므로 함께 표시됩니다' },
   { id: 'admin.collection', label: '수집 현황 (단계별 적체·실행 이력)', task: 'D1', status: 'ready', screen: '/admin/collection', note: '와이즈넛 화면1에 해당합니다' },
   { id: 'admin.drift', label: '원천 스키마 변화 감지', task: 'C4', status: 'partial', screen: '/admin/collection',
-    note: '감지는 동작합니다. 기록 컬럼 마이그레이션은 아직 적용하지 않았습니다(승인 대기)' },
+    note: '감지는 동작합니다. 선언형 파이프라인은 식별자·충돌 키·필수 컬럼의 원천 경로가 깨지면 그 회차를 적재하지 않습니다. 기록 컬럼 마이그레이션은 아직 적용하지 않았습니다(승인 대기)' },
   { id: 'admin.scheduler', label: '자동 주기 수집 (스케줄러)', task: 'C4', status: 'partial', screen: '/admin/collection',
     note: 'scheduler_tick CronJob을 배포하고 시험 실행까지 마쳤습니다. 운영 방침 결정 전까지 일시 중지 상태입니다' },
   { id: 'admin.pipelines', label: '파이프라인 (템플릿·실행)', task: 'C3', status: 'ready', screen: '/admin/pipelines',
