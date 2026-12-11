@@ -46,9 +46,10 @@ export const TASKS: Record<string, string> = {
   D1: '플랫폼 운영 기능',
   D2: '실증·시범서비스 지원',
   // ── 모비젠이 RFP에 추가 제안한 과업 (연구계획서 〈RFP 대비 제안항목〉) ──
-  M5: '데이터 위·변조와 임의 변경 방지',
+  //    번호는 계획서 원번호(⑥~⑧). 위·변조 방지는 추가 항목이 아니라 ③의 세부 항목이라 C5에 둔다
   M6: '분석·시각화 도구 연계 (IRIS VDAP 등)',
   M7: 'GPT 스토어·허깅페이스·sLLM 연동',
+  M8: '데이터 허브 오픈 API (이종 도메인 메타 확장)',
   // ── 와이즈넛 (공동1) ──
   W1: '액티브 메타데이터 구조·카탈로그 (와이즈넛)',
   W2: 'AI 기반 데이터 관계 생성 (와이즈넛)',
@@ -108,8 +109,8 @@ export const FEATURES: Feature[] = [
   { id: 'detail.collection', label: '수집 정보·실행 이력', task: 'D1', status: 'ready', screen: '/catalog/:id', note: 'data_registry · dcat_provenance' },
   { id: 'detail.jsonld', label: '메타데이터 내려받기 (DCAT JSON-LD)', task: 'C6', status: 'ready', screen: '/catalog/:id',
     note: '라우트·함수 두 곳의 문제로 동작하지 않던 기능을 2026-11-04에 복구했습니다' },
-  { id: 'detail.package', label: '신뢰 패키지 내려받기 (zip + SHA-256 + 서명)', task: 'C5', status: 'partial', screen: '/catalog/:id',
-    note: '공개키 서명(Ed25519)·손상 복원 정보·수집 이력·데이터 점검을 담은 패키지를 만듭니다. 서버 서명 키를 아직 만들지 않아 지금은 사유와 함께 요청을 거절합니다' },
+  { id: 'detail.package', label: '신뢰 패키지 내려받기 (zip + SHA-256 + 서명)', task: 'C5', status: 'ready', screen: '/catalog/:id',
+    note: '공개키 서명(Ed25519)·손상 복원 정보·수집 이력·데이터 점검을 담은 패키지를 만듭니다. 서버 서명 키(Ed25519)는 배포에 적용되어 있습니다(2026-12-11 확인). 공개키는 /v1/packaging/public-key에서 받습니다' },
   { id: 'detail.hfExport', label: '허깅페이스 형식 내려받기 (Parquet + 데이터셋 카드)', task: 'M7', status: 'ready', screen: '/catalog/:id',
     note: '전체 공개이면서 원천 라이선스가 재배포를 허용하는 데이터만 내려받을 수 있습니다(결정 7). 안 되는 데이터는 사유를 보여 줍니다. 허브 업로드는 하지 않습니다' },
   { id: 'detail.api', label: 'OpenAPI로 호출하기', task: 'C6', status: 'ready', screen: '/catalog/:id', note: '/docs' },
@@ -194,14 +195,14 @@ export const FEATURES: Feature[] = [
 
   // ════ 연구계획서 기준 재검토에서 추가 (2026-11-05) ════════════════════════════
   // ── 모비젠 RFP 추가 제안 ──
-  { id: 'm5.tamper', label: '위·변조·임의 변경 방지 (무결성 검증)', task: 'M5', status: 'partial', screen: '/catalog/:id',
-    note: '패키지 공개키 서명·체크섬·손상 블록 복원·암호화와 포털 검증 화면(/verify)이 있습니다. 원본·메타데이터 변경 감시는 없습니다' },
+  { id: 'm5.tamper', label: '위·변조·임의 변경 방지 (무결성 검증)', task: 'C5', status: 'partial', screen: '/catalog/:id',
+    note: '계획서 ③의 세부 항목입니다. 패키지 공개키 서명·체크섬·손상 블록 복원·암호화와 포털 검증 화면(/verify)이 있습니다. 원본·메타데이터 변경 감시는 없습니다' },
   { id: 'm6.vdap', label: 'IRIS VDAP 등 분석·시각화 도구로 보내기', task: 'M6', status: 'planned', screen: '/catalog/:id',
     note: 'RFP 추가 제안 ⑥입니다. 연계 규격이 정해지지 않았습니다' },
   { id: 'm7.hub', label: 'GPT 스토어·허깅페이스 연동', task: 'M7', status: 'partial', screen: '/admin/integrations', note: 'RFP 추가 제안 ⑦입니다. 허깅페이스 형식 내려받기(반출 판정 포함)는 구현했고, 허브 업로드와 GPT 스토어 연동은 아직입니다' },
   { id: 'm7.sllm', label: 'sLLM 연동 (요약·질의 해석)', task: 'C7', status: 'partial', screen: '/admin/integrations',
     note: '외부 모듈 어댑터(OpenAI 호환·기존 시스템 HTTP·내장 추출 요약)와 관리 화면이 있습니다. 사내 sLLM 서버가 아직 없어 내장 추출 요약으로 대신합니다(ADR-013)' },
-  { id: 'm8.datahub', label: '데이터 허브 오픈 API (이종 도메인 메타 확장)', task: 'C6', status: 'partial', screen: '/docs',
+  { id: 'm8.datahub', label: '데이터 허브 오픈 API (이종 도메인 메타 확장)', task: 'M8', status: 'partial', screen: '/docs',
     note: 'RFP 추가 제안 ⑧입니다. 카탈로그·검색 OpenAPI는 있습니다. 인증·쿼터·사용 통계는 없습니다' },
   { id: 'a1.agent', label: '데이터 수집 에이전트 모듈', task: 'A1', status: 'partial', screen: '/admin/pipelines',
     note: '격리된 현장에서 파일·API를 수집해 서명된 번들로 만들고, 포털이 서명을 확인해 반입합니다(연계 관리 화면). 저작권 등록용 모듈은 별도 저장소에 있습니다' },
